@@ -1,0 +1,17 @@
+{
+  "name": "Crewline",
+  "tagline": "Websites & tools for local trades",
+  "owner": "Your Name",
+  "email": "hello@example.com",
+  "phone": "(555) 555-0100",
+  "city": "Your City",
+  "site_url": "https://crewline.pages.dev",
+  "gumroad_bundle_url": "https://gumroad.com/",
+  "gumroad_estimate_url": "https://gumroad.com/",
+  "gumroad_profit_url": "https://gumroad.com/",
+  "stripe_setup_link": "https://buy.stripe.com/",
+  "stripe_care_link": "https://buy.stripe.com/",
+  "formspree_id": "",
+  "price_setup": 399,
+  "price_monthly": 39
+}

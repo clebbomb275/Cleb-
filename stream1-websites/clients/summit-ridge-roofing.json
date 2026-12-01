@@ -1,0 +1,26 @@
+{
+  "sample": true,
+  "demo": true,
+  "business_name": "Summit Ridge Roofing",
+  "trade": "Roofing",
+  "city": "Springfield",
+  "state": "MO",
+  "phone": "(555) 010-2231",
+  "color": "#b4372a",
+  "headline": "Roof leaking? We'll be there today.",
+  "tagline": "Roof repairs, replacements and storm-damage inspections across Springfield. Free written estimates, no pressure.",
+  "badges": ["Free inspections", "Insurance claim help", "Licensed & insured", "10-year workmanship warranty"],
+  "services": [
+    {"name": "Roof Replacement", "desc": "Architectural shingle and metal roofs installed in 1–2 days with full cleanup."},
+    {"name": "Leak Repair", "desc": "Fast diagnosis and lasting repairs for flashing, vents, valleys and skylights."},
+    {"name": "Storm Damage", "desc": "Hail and wind inspections with photo reports you can send to your insurer."},
+    {"name": "Gutters", "desc": "Seamless gutters, guards and downspout repair."}
+  ],
+  "reviews": [
+    {"name": "Sample review", "text": "They found the leak two other companies missed and fixed it the same afternoon.", "source": "replace with real Google review"},
+    {"name": "Sample review", "text": "Clear quote, on time, and the yard was cleaner than before they started.", "source": "replace with real Google review"}
+  ],
+  "review_summary": "Rated 4.9★ on Google (sample).",
+  "service_areas": ["Springfield", "Nixa", "Ozark", "Republic", "Battlefield"],
+  "hours": "Mon–Sat 7am–7pm · 24/7 emergency tarping"
+}

@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /demos/
+Sitemap: https://crewline.pages.dev/sitemap.xml

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{page_title}}</title>
+<meta name="description" content="{{page_description}}">
+<link rel="canonical" href="{{site_url}}{{page_path}}">
+<meta property="og:title" content="{{page_title}}">
+<meta property="og:description" content="{{page_description}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{root}}assets/style.css">
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="{{root}}">{{name}}<b>.</b></a>
+  <span class="links" style="display:flex;gap:20px;align-items:center">
+    <a href="{{root}}#websites">Websites</a>
+    <a href="{{root}}templates.html">Templates</a>
+    <a href="{{root}}tools/review-qr.html">Free tools</a>
+    <a class="btn" href="{{root}}#contact">Get a quote</a>
+  </span>
+</div></nav>
+{{content}}
+<footer><div class="wrap">
+  © {{year}} {{name}} · {{tagline}} · <a href="mailto:{{email}}">{{email}}</a> · {{phone}}<br>
+  Free tools: <a href="{{root}}tools/review-qr.html">Google Review QR Code Generator</a> ·
+  <a href="{{root}}tools/markup-calculator.html">Markup vs Margin Calculator</a>
+</div></footer>
+</body>
+</html>

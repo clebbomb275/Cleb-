@@ -1,0 +1,6 @@
+date,stream,type,description,amount,running_total
+2026-12-01,all,expense,Starting budget available,0,0
+,,expense,Domain (Cloudflare .com),-10.50,
+,,expense,Etsy listings (11 x $0.20),-2.20,
+,,expense,Business cards / flyers,-8.50,
+,,income,"(example) Template bundle sale, Gumroad net",34.50,

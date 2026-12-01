@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$business_name | $trade in $city, $state</title>
+<meta name="description" content="$business_name provides $trade_lower services in $city and nearby areas. $tagline Call $phone for a free quote.">
+$robots
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script type="application/ld+json">$schema_json</script>
+<style>
+:root{--brand:$color;--ink:#14171c;--muted:#5b6472;--bg:#ffffff;--soft:#f4f6f8;--line:#e3e7ec}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:10}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
+.logo{font-weight:800;font-size:1.15rem;text-decoration:none}
+.logo span{color:var(--brand)}
+.btn{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;border:0;cursor:pointer;font-size:1rem}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.hero{background:linear-gradient(135deg,var(--brand),#111 140%);color:#fff;padding:72px 0 64px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;max-width:720px}
+.hero p{font-size:1.15rem;opacity:.92;max-width:620px;margin:16px 0 28px}
+.hero .btn{background:#fff;color:var(--ink)}
+.hero .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.badges span{background:rgba(255,255,255,.14);padding:6px 12px;border-radius:999px;font-size:.9rem}
+section{padding:64px 0}
+section h2{font-size:clamp(1.5rem,3.5vw,2.1rem);margin-bottom:8px}
+.sub{color:var(--muted);margin-bottom:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--soft);border-radius:14px;padding:22px}
+.card h3{font-size:1.1rem;margin-bottom:6px}
+.card p{color:var(--muted);font-size:.97rem}
+.reviews .card p{color:var(--ink);font-style:italic}
+.reviews .who{margin-top:10px;font-weight:600;font-style:normal;color:var(--muted);font-size:.9rem}
+.stars{color:#f5a623;letter-spacing:2px}
+.areas{display:flex;flex-wrap:wrap;gap:8px}
+.areas span{border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+form{display:grid;gap:12px;max-width:560px}
+input,textarea,select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:inherit}
+.contact{background:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+footer{padding:28px 0;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
+.callbar{display:none}
+@media(max-width:640px){.callbar{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20}
+.callbar a{flex:1;text-align:center;padding:16px;font-weight:700;text-decoration:none;color:#fff;background:var(--brand)}
+.callbar a+a{background:#14171c}body{padding-bottom:56px}header .btn{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#">$logo_html</a>
+  <a class="btn" href="tel:$phone_digits">Call $phone</a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <h1>$headline</h1>
+  <p>$tagline</p>
+  <a class="btn" href="tel:$phone_digits">Call for a free quote</a>
+  <a class="btn ghost" href="#quote">Request a quote online</a>
+  <div class="badges">$badges_html</div>
+</div></section>
+
+<section id="services"><div class="wrap">
+  <h2>Services</h2>
+  <p class="sub">$trade done right, from the first call to the final walkthrough.</p>
+  <div class="grid">$services_html</div>
+</div></section>
+
+<section class="reviews" style="background:var(--soft)"><div class="wrap">
+  <h2>What customers say</h2>
+  <p class="sub">$review_summary</p>
+  <div class="grid">$reviews_html</div>
+</div></section>
+
+<section><div class="wrap two">
+  <div>
+    <h2>About $business_name</h2>
+    <p class="sub" style="margin-top:12px">$about</p>
+  </div>
+  <div>
+    <h2>Areas we serve</h2>
+    <div class="areas" style="margin-top:16px">$areas_html</div>
+    <p class="sub" style="margin-top:18px"><strong>Hours:</strong> $hours</p>
+  </div>
+</div></section>
+
+<section id="quote" class="contact"><div class="wrap two">
+  <div>
+    <h2>Get a free quote</h2>
+    <p class="sub">Tell us about the job and we'll get back to you within one business day. Faster? Call <a href="tel:$phone_digits">$phone</a>.</p>
+  </div>
+  <form action="$form_action" method="POST">
+    <input name="name" placeholder="Your name" required>
+    <input name="phone" type="tel" placeholder="Phone number" required>
+    <input name="email" type="email" placeholder="Email (optional)">
+    <select name="service">$service_options</select>
+    <textarea name="details" rows="4" placeholder="Describe the job"></textarea>
+    <button class="btn" type="submit">Send request</button>
+  </form>
+</div></section>
+
+<footer><div class="wrap">
+  © $year $business_name · $city, $state · <a href="tel:$phone_digits">$phone</a>$license_html
+</div></footer>
+
+<div class="callbar"><a href="tel:$phone_digits">📞 Call now</a><a href="#quote">Free quote</a></div>
+</body>
+</html>
