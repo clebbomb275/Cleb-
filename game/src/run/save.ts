@@ -1,3 +1,4 @@
+import { ARCHETYPES } from '../content/teams';
 import type { RunState } from './run';
 
 export const SAVE_VERSION = 1;
@@ -13,6 +14,7 @@ export function loadRun(s: Store = defaultStore()): RunState | null {
     const raw = s?.getItem(KEY); if (!raw) return null;
     const r = JSON.parse(raw);
     if (!r || r.version !== SAVE_VERSION || !r.roster || !r.players) return null;
+    if ((r.phase === 'draft' && !r.draft) || (r.phase === 'game' && !r.game)) return null;
     return r as RunState;
   } catch { return null; }
 }
@@ -22,3 +24,10 @@ export function loadMeta(s: Store = defaultStore()): Meta {
   return { unlocked: [], titles: 0 };
 }
 export function saveMeta(m: Meta, s: Store = defaultStore()) { try { s?.setItem(META, JSON.stringify(m)); } catch { /* ignore */ } }
+
+/** Record a won title in meta, once per run, as soon as the World Series is won. */
+export function claimTitle(m: Meta, r: RunState, s: Store = defaultStore()): boolean {
+  if (r.phase !== 'champion' || r.titleClaimed) return false;
+  r.titleClaimed = true; m.titles++; m.unlocked = [...new Set([...m.unlocked, ...ARCHETYPES])]; saveMeta(m, s);
+  return true;
+}

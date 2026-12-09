@@ -16,6 +16,7 @@ export interface RunState {
   version: 1; seed: number; rng: number; teamId: string; roster: Roster; players: Record<string, PlayerInst>;
   deckExtra: string[]; deckRemoved: string[]; powerups: string[]; cash: number; cap: number; readBonus: number; extraPicks: number;
   phase: 'draft' | 'pregame' | 'game' | 'office' | 'over' | 'champion';
+  titleClaimed?: boolean;
   season: { w: number; l: number; played: number }; playoffs: { round: 0 | 1 | 2 | 3; w: number; l: number };
   nextStarter: 0 | 1; draft: DraftState | null; game: GameState | null; opp: Opp | null; gameNo: number;
   lastSummary: GameSummary | null; office: any; unlockedNow?: string[];

@@ -1,6 +1,7 @@
 import { S, save, go, render, openSheet } from './app';
-import { playCard, previewOdds, canPlay, userBatting, currentMatchup, side, stealTarget, stealChance, isLowStakes, pitchingChange, pinchHit, battingKey, fieldingKey, type GameState, type PlayLog } from '../engine/game';
+import { playCard, previewOdds, canPlay, userBatting, currentMatchup, side, stealTarget, stealChance, autoPlayAllowed, pitchingChange, pinchHit, battingKey, fieldingKey, type GameState, type PlayLog } from '../engine/game';
 import { finishGame } from '../run/run';
+import { claimTitle } from '../run/save';
 import { card } from '../content/cards';
 import { setupCanvas, drawScene, animatePlay } from '../art/field';
 import { teamColor, USER_COLOR } from '../art/sprites';
@@ -66,7 +67,7 @@ export function mountGame() {
   const cv = document.getElementById('field') as HTMLCanvasElement; ctx = setupCanvas(cv); drawScene(ctx, scene(g()));
   clearTimeout(G.timer);
   const gm = g();
-  if (!gm.over && G.auto && !G.busy && isLowStakes(gm)) G.timer = setTimeout(() => doPlay(basic(gm), true), 500);
+  if (autoPlayAllowed(gm, { auto: G.auto, busy: G.busy, sheetOpen: !!S.sheet, sel: G.sel })) G.timer = setTimeout(() => doPlay(basic(gm), true), 500);
 }
 function callout(l: PlayLog, gm: GameState) {
   const n = l.runs.length;
@@ -103,5 +104,5 @@ export const GAME_ACTIONS: Record<string, (a: string) => void> = {
   pinch: id => { if (pinchHit(g(), id)) { save(); S.sheet = ''; toast('Pinch hitter in'); render(); } },
   penMenu: () => { const me = side(g(), 'user'); openSheet(`<h3>Go to the bullpen</h3><p class="sub">${g().players[me.pitcher].name} is at ${Math.round(Math.max(0, 1 - (me.fatigue[me.pitcher] ?? 0)) * 100)}% stamina.</p>${me.bullpen.map(id => `<div class="panel">${playerCard(g().players[id], { story: false, salary: false })}<button class="btn" data-act="pen" data-arg="${id}">Bring him in</button></div>`).join('')}<button class="btn plain" data-act="closeSheet">Cancel</button>`); },
   pen: id => { if (pitchingChange(g(), id)) { save(); S.sheet = ''; toast('Pitching change'); render(); } },
-  endGame: () => { finishGame(S.run!); save(); go('results'); },
+  endGame: () => { finishGame(S.run!); claimTitle(S.meta, S.run!); save(); go('results'); },
 };

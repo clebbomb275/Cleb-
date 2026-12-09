@@ -1,6 +1,6 @@
 import { newRun, draftPick, rosterIds, def, effective, canSkip, skipGame, startGame, seriesName, opponentFor, buildDeck, SERIES, type RunState } from '../run/run';
 import { openOffice, sign, payroll, buyPowerUp, buyCoaching, acceptTrade, cut, resolveLevelUp, leaveOffice, rerollFreeAgents, type Office } from '../run/frontoffice';
-import { saveRun, loadRun, loadMeta, saveMeta, clearRun, type Meta } from '../run/save';
+import { saveRun, loadRun, loadMeta, saveMeta, clearRun, claimTitle, type Meta } from '../run/save';
 import { START_TEAMS, ARCHETYPES } from '../content/teams';
 import { POWERUPS } from '../content/powerups';
 import { CARDS, card } from '../content/cards';
@@ -165,7 +165,7 @@ const ACTIONS: Record<string, (arg: string, el: HTMLElement) => void> = {
   skipMenu: () => openSheet(`<h3>Skip this game</h3><p>You've clinched a playoff spot. Skip for a reward:</p>
     <button class="btn wide" data-act="skip" data-arg="pick">Bonus draft pick</button><button class="btn wide" data-act="skip" data-arg="cap">+$10M payroll cap</button><button class="btn wide" data-act="skip" data-arg="cash">+$6 cash</button><button class="btn plain" data-act="closeSheet">Cancel</button>`),
   skip: k => { const r = S.run!; skipGame(r, k as any); openOffice(r); save(); S.tab = 'sign'; go(r.playoffs.round ? 'office' : 'office'); },
-  afterResults: () => { const r = S.run!; if (r.phase === 'over' || r.phase === 'champion') { if (r.phase === 'champion') { S.meta.titles++; S.meta.unlocked = [...new Set([...S.meta.unlocked, ...ARCHETYPES])]; saveMeta(S.meta); } clearRun(); return go('end'); } openOffice(r); save(); S.tab = 'sign'; go('office'); },
+  afterResults: () => { const r = S.run!; if (r.phase === 'over' || r.phase === 'champion') { claimTitle(S.meta, r); clearRun(); return go('end'); } openOffice(r); save(); S.tab = 'sign'; go('office'); },
   tab: k => { S.tab = k; render(); },
   sign: a => {
     const r = S.run!, [id, rep] = a.split('|');

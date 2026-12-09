@@ -260,3 +260,11 @@ export function isLowStakes(g: GameState): boolean {
   return g.bases.every(b => !b) && g.inning < 7 && (Math.abs(g.score.home - g.score.away) >= 3 || g.outs >= 1);
 }
 export function autoPlay(g: GameState): PlayLog | null { return playCard(g, userBatting(g) ? 'swing' : 'fastball', true); }
+
+export interface AutoCtx { auto: boolean; busy: boolean; sheetOpen: boolean; sel: string }
+/** Auto-resolve only routine at-bats the user is not actively deciding. */
+export function autoPlayAllowed(g: GameState, c: AutoCtx): boolean {
+  if (g.over || !c.auto || c.busy || c.sheetOpen) return false;
+  if (c.sel && !card(c.sel).basic) return false;
+  return isLowStakes(g);
+}
