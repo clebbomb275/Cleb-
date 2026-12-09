@@ -57,3 +57,13 @@ describe('key moments', () => {
     const avg = total / 40; expect(avg).toBeGreaterThan(10); expect(avg).toBeLessThan(25);
   });
 });
+
+describe('saved runs from before v1.2', () => {
+  it('get the extra $30M of cap room once, new runs do not', async () => {
+    const { loadRun, saveRun } = await import('../src/run/save');
+    const m = new Map<string, string>(), s = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) } as any;
+    const old: any = newRun('balanced', 2); old.cap = 105; delete old.capV12; m.set('dd-run', JSON.stringify(old));
+    const a = loadRun(s)!; expect(a.cap).toBe(135); saveRun(a, s); expect(loadRun(s)!.cap).toBe(135);
+    const fresh = newRun('balanced', 3); saveRun(fresh, s); expect(loadRun(s)!.cap).toBe(130);
+  });
+});

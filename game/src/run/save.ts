@@ -15,6 +15,7 @@ export function loadRun(s: Store = defaultStore()): RunState | null {
     const r = JSON.parse(raw);
     if (!r || r.version !== SAVE_VERSION || !r.roster || !r.players) return null;
     if ((r.phase === 'draft' && !r.draft) || (r.phase === 'game' && !r.game)) return null;
+    if (!r.capV12) { r.cap += 30; r.capV12 = true; }
     return r as RunState;
   } catch { return null; }
 }

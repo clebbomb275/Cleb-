@@ -17,6 +17,8 @@ export interface RunState {
   deckExtra: string[]; deckRemoved: string[]; powerups: string[]; cash: number; cap: number; readBonus: number; extraPicks: number;
   phase: 'draft' | 'pregame' | 'game' | 'office' | 'over' | 'champion';
   titleClaimed?: boolean;
+  /** Set on runs that already have the v1.2 cap; older saves get +$30M once on load. */
+  capV12?: boolean;
   season: { w: number; l: number; played: number }; playoffs: { round: 0 | 1 | 2 | 3; w: number; l: number };
   nextStarter: 0 | 1; draft: DraftState | null; game: GameState | null; opp: Opp | null; gameNo: number;
   lastSummary: GameSummary | null; office: any; unlockedNow?: string[];
@@ -52,7 +54,7 @@ export function newRun(teamId: string, seed: number): RunState {
   const t = START_TEAMS[teamId], g = new Rng(seed);
   const roster: Roster = { lineup: [...t.lineup], bench: [...t.bench], rotation: [...t.rotation], bullpen: [...t.bullpen] };
   const r: RunState = {
-    version: 1, seed, rng: 0, teamId, roster, players: {}, deckExtra: [], deckRemoved: [], powerups: [], cash: 5, cap: 130, readBonus: 0, extraPicks: 0,
+    version: 1, seed, rng: 0, teamId, roster, players: {}, deckExtra: [], deckRemoved: [], powerups: [], cash: 5, cap: 130, capV12: true, readBonus: 0, extraPicks: 0,
     phase: 'draft', season: { w: 0, l: 0, played: 0 }, playoffs: { round: 0, w: 0, l: 0 }, nextStarter: 0, draft: null, game: null, opp: null, gameNo: 0, lastSummary: null, office: null,
   };
   for (const id of rosterIds(r)) r.players[id] = inst(id);
