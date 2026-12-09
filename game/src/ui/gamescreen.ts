@@ -1,5 +1,5 @@
 import { S, save, go, render, openSheet } from './app';
-import { playCard, previewOdds, canPlay, userBatting, currentMatchup, side, stealTarget, stealChance, autoPlayAllowed, pitchingChange, pinchHit, battingKey, fieldingKey, type GameState, type PlayLog } from '../engine/game';
+import { playCard, previewOdds, canPlay, userBatting, currentMatchup, side, stealTarget, stealChance, autoPlayAllowed, keyMoment, pitchingChange, pinchHit, battingKey, fieldingKey, type GameState, type PlayLog } from '../engine/game';
 import { finishGame } from '../run/run';
 import { claimTitle } from '../run/save';
 import { card } from '../content/cards';
@@ -46,10 +46,15 @@ export function renderGame() {
   if (!opts.includes(G.sel) || !canPlay(gm, G.sel)) G.sel = basic(gm);
   const sc = card(G.sel);
   const preview = sc.tactic === 'steal' ? `<p>Steal success chance: <b>${Math.round(stealChance(gm, G.sel) * 100)}%</b>. The runner is out if he's caught. The at-bat continues either way.</p>` : oddsBar(previewOdds(gm, G.sel), sc.tactic === 'bunt');
-  const me = side(gm, 'user'), st = ub ? stealTarget(gm) : null;
+  const me = side(gm, 'user'), st = ub ? stealTarget(gm) : null, km = keyMoment(gm);
+  const matchup = `<div class="matchup"><div class="who">${face(batter)}<div><b>${gm.players[batter].name}</b><small>Con ${bp.contact} Pow ${bp.power} Eye ${bp.eye}</small></div></div><span class="vs">vs</span>
+  <div class="who r">${face(pitcher)}<div><b>${pp.name}</b><small>Stuff ${pp.pitches!.stuff} Ctl ${pp.pitches!.control}</small><div class="fat" title="Fatigue"><i class="${fat > .9 ? 'bad' : fat > .6 ? 'warn' : ''}" style="width:${Math.max(4, 100 - fat * 100)}%"></i></div></div></div></div>`;
+  if (G.auto && !km) return `${scoreboard(gm)}${field}${matchup}
+  <div class="panel routine"><p><b>Routine at-bat.</b> Playing it out until the next key moment.</p><button class="btn sm plain" data-act="auto">Manage every at-bat instead</button></div>
+  <div class="panel log">${logs || '<p>Play ball!</p>'}</div>`;
   return `${scoreboard(gm)}${field}
-  <div class="matchup"><div class="who">${face(batter)}<div><b>${gm.players[batter].name}</b><small>Con ${bp.contact} Pow ${bp.power} Eye ${bp.eye}</small></div></div><span class="vs">vs</span>
-  <div class="who r">${face(pitcher)}<div><b>${pp.name}</b><small>Stuff ${pp.pitches!.stuff} Ctl ${pp.pitches!.control}</small><div class="fat" title="Fatigue"><i class="${fat > .9 ? 'bad' : fat > .6 ? 'warn' : ''}" style="width:${Math.max(4, 100 - fat * 100)}%"></i></div></div></div></div>
+  ${km ? `<div class="keym"><b>Key moment</b><span>${km}</span></div>` : ''}
+  ${matchup}
   <div class="report">${report(gm)}</div>
   ${preview}
   <div class="hand" role="listbox" aria-label="${ub ? 'Swing' : 'Pitch'} choices">${opts.map(id => { const c = card(id), ok = canPlay(gm, id);
@@ -58,7 +63,7 @@ export function renderGame() {
   <div class="row">${st ? `<button class="btn sm plain" data-act="stealBasic">Steal ${st === 1 ? '2nd' : '3rd'} (${Math.round(stealChance(gm) * 100)}%)</button>` : ''}
   ${ub && me.bench.length ? `<button class="btn sm plain" data-act="pinchMenu">Pinch hit</button>` : ''}
   ${!ub && me.bullpen.length ? `<button class="btn sm plain" data-act="penMenu">Bullpen (${me.bullpen.length})</button>` : ''}
-  <button class="btn sm plain" data-act="auto" aria-pressed="${G.auto}">Auto routine at-bats: ${G.auto ? 'on' : 'off'}</button></div>
+  <button class="btn sm plain" data-act="auto">${G.auto ? "Manage every at-bat" : "Only key moments"}</button></div>
   <div class="panel log">${logs || '<p>Play ball!</p>'}</div>`;
 }
 let ctx: CanvasRenderingContext2D | null = null;
@@ -67,7 +72,7 @@ export function mountGame() {
   const cv = document.getElementById('field') as HTMLCanvasElement; ctx = setupCanvas(cv); drawScene(ctx, scene(g()));
   clearTimeout(G.timer);
   const gm = g();
-  if (autoPlayAllowed(gm, { auto: G.auto, busy: G.busy, sheetOpen: !!S.sheet, sel: G.sel })) G.timer = setTimeout(() => doPlay(basic(gm), true), 500);
+  if (autoPlayAllowed(gm, { auto: G.auto, busy: G.busy, sheetOpen: !!S.sheet, sel: G.sel })) G.timer = setTimeout(() => doPlay(basic(gm), true), 260);
 }
 function callout(l: PlayLog, gm: GameState) {
   const n = l.runs.length;

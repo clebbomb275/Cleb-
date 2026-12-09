@@ -14,7 +14,7 @@ describe('front office', () => {
   });
   it('full roster needs a release choice', () => {
     const r = ready(); r.cap = 999; const o = openOffice(r);
-    while (r.roster.bench.length < 2) r.roster.bench.push('benny_backup');
+    for (const h of Object.keys(PLAYERS).filter(k => PLAYERS[k].bats && !PLAYERS[k].callup && !rosterIds(r).includes(k)).slice(0, 4)) if (r.roster.bench.length < 4) r.roster.bench.push(h);
     const id = Object.keys(PLAYERS).find(k => PLAYERS[k].bats && !rosterIds(r).includes(k))!; o.freeAgents = [id];
     expect(sign(r, o, id).ok).toBe(false);
   });

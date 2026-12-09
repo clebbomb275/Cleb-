@@ -1,6 +1,8 @@
 import { OUTCOMES, HITS, type CardDef, type HitterStats, type Odds, type PitcherStats, type Pitch } from './types';
 
 /** League-average outcome weights for an average hitter vs an average pitcher. Tuned by scripts/sim.ts. */
+/** Played cards are amplified: with fewer decisions per game, each one should swing the at-bat. */
+export const CARD_AMP = 1.3, OWNER_AMP = 1.4;
 export const LEAGUE: Odds = { K: 22, GB: 23, FB: 22, BB: 7.5, '1B': 14.5, '2B': 4.6, '3B': .7, HR: 3 };
 const f = (s: number) => Math.pow(1.12, s - 5);
 
@@ -27,10 +29,10 @@ export function oddsFor(b: HitterStats, p: PitcherStats, fatigue: number, swing:
   for (const k of [...HITS, 'BB'] as const) o[k] *= 1 + .35 * fat;
   o.K *= Math.max(.4, 1 - .3 * fat);
 
-  applyCard(o, swing, (ctx.ownerBonus ? 1.25 : 1) * (swing.risp && ctx.risp ? 2 : 1));
+  applyCard(o, swing, (swing.basic ? 1 : CARD_AMP) * (ctx.ownerBonus ? OWNER_AMP : 1) * (swing.risp && ctx.risp ? 2 : 1));
   const v = swing.vs?.[pitch];
   if (v != null) { for (const k of HITS) o[k] *= v; o.K /= Math.sqrt(v); }
-  applyCard(o, pitchCard, ctx.pitchOwnerBonus ? 1.25 : 1);
+  applyCard(o, pitchCard, (pitchCard.basic ? 1 : CARD_AMP) * (ctx.pitchOwnerBonus ? OWNER_AMP : 1));
   for (const [k, m] of Object.entries(ctx.offOdds ?? {})) o[k as keyof Odds] *= m as number;
   for (const [k, m] of Object.entries(ctx.defOdds ?? {})) o[k as keyof Odds] *= m as number;
 

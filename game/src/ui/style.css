@@ -90,3 +90,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:4px}
 .sheet>.panel{width:min(480px,100%);max-height:85dvh;overflow:auto;margin:0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:var(--navy);color:var(--chalk);padding:8px 14px;z-index:20;font-size:15px;box-shadow:var(--pb)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.keym{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;background:var(--sun);color:var(--navy);padding:8px 12px;box-shadow:var(--pb);margin:var(--px)}
+.keym b{font-family:"Pixelify Sans",monospace;font-size:20px}
+.keym span{font-weight:600}
+.routine p{margin:0 0 8px}

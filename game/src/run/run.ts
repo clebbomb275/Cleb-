@@ -7,7 +7,7 @@ import { CARDS } from '../content/cards';
 import { START_TEAMS, OPPONENTS, ARCHETYPES, makeOpponent } from '../content/teams';
 import { xpFrom, rollLuck, XP_PER_LEVEL, type LuckEvent } from './growth';
 
-export interface PlayerInst { id: string; xp: number; level: number; hot: number; injured: number; levelUps: number; cardUpgrades: Record<string, string>; statBoost: Partial<HitterStats & PitcherStats>; pos?: Pos }
+export interface PlayerInst { id: string; xp: number; level: number; hot: number; injured: number; levelUps: number; raise?: number; cardUpgrades: Record<string, string>; statBoost: Partial<HitterStats & PitcherStats>; pos?: Pos }
 export interface DraftState { round: number; kinds: ('player' | 'powerup')[]; offers: string[][] }
 export interface Roster { lineup: string[]; bench: string[]; rotation: string[]; bullpen: string[] }
 export interface Opp { def: OpponentDef; team: TeamDef; players: Record<string, PlayerDef> }
@@ -22,6 +22,8 @@ export interface RunState {
   lastSummary: GameSummary | null; office: any; unlockedNow?: string[];
 }
 
+/** Roster limits beyond the 9 starters and 2 rotation arms. Leaves room to add players during a run. */
+export const BENCH_MAX = 4, PEN_MAX = 4, RAISE_PER_LEVEL = 1;
 export const SERIES = [{ name: 'Regular Season', need: 0 }, { name: 'Division Series', need: 2 }, { name: 'League Championship Series', need: 2 }, { name: 'World Series', need: 3 }];
 const R = (r: RunState) => Rng.from(r.rng);
 const done = (r: RunState, g: Rng) => { r.rng = g.state(); };
@@ -50,7 +52,7 @@ export function newRun(teamId: string, seed: number): RunState {
   const t = START_TEAMS[teamId], g = new Rng(seed);
   const roster: Roster = { lineup: [...t.lineup], bench: [...t.bench], rotation: [...t.rotation], bullpen: [...t.bullpen] };
   const r: RunState = {
-    version: 1, seed, rng: 0, teamId, roster, players: {}, deckExtra: [], deckRemoved: [], powerups: [], cash: 5, cap: 100, readBonus: 0, extraPicks: 0,
+    version: 1, seed, rng: 0, teamId, roster, players: {}, deckExtra: [], deckRemoved: [], powerups: [], cash: 5, cap: 130, readBonus: 0, extraPicks: 0,
     phase: 'draft', season: { w: 0, l: 0, played: 0 }, playoffs: { round: 0, w: 0, l: 0 }, nextStarter: 0, draft: null, game: null, opp: null, gameNo: 0, lastSummary: null, office: null,
   };
   for (const id of rosterIds(r)) r.players[id] = inst(id);
@@ -67,7 +69,8 @@ export function addPlayer(r: RunState, id: string, replaceId?: string): { ok: bo
   const d = def(id), R2 = r.roster;
   if (rosterIds(r).includes(id)) return { ok: false, reason: 'Already on the roster' };
   const pitcher = d.pos === 'SP' || d.pos === 'RP';
-  if (!pitcher && !replaceId && R2.bench.length < 2) { R2.bench.push(id); r.players[id] = inst(id); return { ok: true }; }
+  if (!replaceId && !pitcher && R2.bench.length < BENCH_MAX) { R2.bench.push(id); r.players[id] = inst(id); return { ok: true }; }
+  if (!replaceId && pitcher && R2.bullpen.length < PEN_MAX) { R2.bullpen.push(id); r.players[id] = inst(id); return { ok: true }; }
   let target = replaceId;
   if (!target) {
     if (pitcher) target = d.pos === 'SP' ? R2.rotation[1] : R2.bullpen.reduce((a, b) => (def(a).pitches!.stuff <= def(b).pitches!.stuff ? a : b));
@@ -249,7 +252,7 @@ export function finishGame(r: RunState): GameSummary {
     const gain = xpFrom(line, !!def(id).pitches, mods.xpMult ?? 1);
     if (!gain) continue;
     xp[id] = gain; p.xp += gain;
-    while (p.xp >= XP_PER_LEVEL * p.level) { p.level++; p.levelUps++; levelUps.push(id); }
+    while (p.xp >= XP_PER_LEVEL * p.level) { p.level++; p.levelUps++; p.raise = (p.raise ?? 0) + RAISE_PER_LEVEL; levelUps.push(id); }
   }
   const played = [...new Set(g.log.flatMap(e => [e.batter, e.pitcher]))].filter(id => r.players[id]);
   const luck = rollLuck(r.players, played, def, mods, rng);

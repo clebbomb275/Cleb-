@@ -257,10 +257,22 @@ export function pinchHit(g: GameState, benchId: string): boolean {
   return true;
 }
 
-/** Bases empty, before the 7th, and either a 3+ run margin or at least one out: safe to auto-play the basic card. */
-export function isLowStakes(g: GameState): boolean {
-  return g.bases.every(b => !b) && g.inning < INNINGS - 1 && (Math.abs(g.score.home - g.score.away) >= 3 || g.outs >= 1);
+const quality = (g: GameState, id: string) => { const b = P(g, id).bats; return b ? b.contact + b.power + b.eye : 0; };
+/**
+ * Why this at-bat is worth managing, or null for a routine one that plays itself:
+ * the final inning (and extras), a runner on 2nd or 3rd, or the batting team's best hitter at the plate.
+ */
+export function keyMoment(g: GameState): string | null {
+  if (g.over) return null;
+  if (g.inning > INNINGS) return 'Extra innings';
+  if (g.inning === INNINGS) return 'Final inning';
+  if (g.bases[1] || g.bases[2]) return g.bases[1] && g.bases[2] ? 'Runners in scoring position' : 'Runner in scoring position';
+  const bs = g[battingKey(g)], batter = currentMatchup(g).batter;
+  if (bs.lineup.every(id => quality(g, id) <= quality(g, batter))) return userBatting(g) ? 'Your best hitter is up' : 'Their best hitter is up';
+  return null;
 }
+/** A routine at-bat: auto-played with the basic card. */
+export function isLowStakes(g: GameState): boolean { return !keyMoment(g); }
 export function autoPlay(g: GameState): PlayLog | null { return playCard(g, userBatting(g) ? 'swing' : 'fastball', true); }
 
 export interface AutoCtx { auto: boolean; busy: boolean; sheetOpen: boolean; sel: string }

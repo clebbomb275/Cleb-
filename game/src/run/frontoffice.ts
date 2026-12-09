@@ -2,7 +2,7 @@ import { Rng } from '../engine/rng';
 import { CARDS } from '../content/cards';
 import { POWERUPS } from '../content/powerups';
 import { PLAYERS } from '../content/players';
-import { addPlayer, releasePlayer, coverFor, rosterIds, buildDeck, offerFreeAgents, teamMods, def, type RunState } from './run';
+import { addPlayer, releasePlayer, coverFor, rosterIds, buildDeck, offerFreeAgents, teamMods, def, BENCH_MAX, PEN_MAX, type RunState } from './run';
 import type { HitterStats, PitcherStats } from '../engine/types';
 
 export interface CoachOffer { kind: 'remove-card' | 'teach-card' | 'scouting'; cost: number; cardId?: string }
@@ -12,7 +12,9 @@ type Res = { ok: boolean; reason?: string };
 const OK: Res = { ok: true };
 const no = (reason: string): Res => ({ ok: false, reason });
 
-export const payroll = (r: RunState, ids = rosterIds(r)) => ids.reduce((a, id) => a + def(id).salary, 0);
+/** Current salary: base contract plus raises earned by leveling up. */
+export const salaryOf = (r: RunState, id: string) => def(id).salary + (r.players[id]?.raise ?? 0);
+export const payroll = (r: RunState, ids = rosterIds(r)) => ids.reduce((a, id) => a + salaryOf(r, id), 0);
 const TEACHABLE = Object.values(CARDS).filter(c => !c.basic && !c.id.endsWith('_plus')).map(c => c.id);
 
 export function openOffice(r: RunState): Office {
@@ -43,14 +45,15 @@ function rosterRoom(r: RunState, id: string, cutId?: string): Res {
     if (!!def(cutId).pitches !== pitcher) return no(pitcher ? 'Release a pitcher to make room' : 'Release a hitter to make room');
     return OK;
   }
-  if (!pitcher && r.roster.bench.length < 2) return OK;
+  if (!pitcher && r.roster.bench.length < BENCH_MAX) return OK;
+  if (pitcher && r.roster.bullpen.length < PEN_MAX) return OK;
   return no('Roster full: choose a player to release');
 }
 
 export function sign(r: RunState, o: Office, id: string, cutId?: string): Res {
   if (!o.freeAgents.includes(id) && !(o.pick?.includes(id))) return no('Not available');
   const room = rosterRoom(r, id, cutId); if (!room.ok) return room;
-  const after = payroll(r) - (cutId ? def(cutId).salary : 0) + def(id).salary;
+  const after = payroll(r) - (cutId ? salaryOf(r, cutId) : 0) + def(id).salary;
   if (after > r.cap) return no('Over the payroll cap');
   const res = addPlayer(r, id, cutId); if (!res.ok) return res;
   o.freeAgents = o.freeAgents.filter(x => x !== id);
@@ -98,7 +101,7 @@ export function acceptTrade(r: RunState, o: Office): Res {
   const t = o.trade; if (!t) return no('No trade on the table');
   if (!rosterIds(r).includes(t.give)) return no('That player is gone');
   if (t.cash < 0 && r.cash < -t.cash) return no('Not enough cash');
-  if (payroll(r) - def(t.give).salary + def(t.get).salary > r.cap) return no('Over the payroll cap');
+  if (payroll(r) - salaryOf(r, t.give) + def(t.get).salary > r.cap) return no('Over the payroll cap');
   const res = addPlayer(r, t.get, t.give); if (!res.ok) return res;
   r.cash += t.cash; o.trade = null; return OK;
 }

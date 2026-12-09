@@ -59,7 +59,7 @@ Owner picked **#3**: the game is mostly menus and cards plus one animated field,
 - Opponents get tougher through the run and have personalities (power club, speed club, dominant ace, …).
 
 ### 5.2 Roster
-- 9 starting hitters in a batting order; a **bench of 1–2** (pinch hitters, and where injured players sit to heal); pitching staff of **2 starters in rotation + 3 relievers** (proposed, accepted).
+- 9 starting hitters in a batting order; a **bench of up to 4** (pinch hitters, and where injured players sit to heal); pitching staff of **2 starters in rotation + up to 4 relievers**. Starting payroll cap $130M; each level-up is a $1M raise (v1.2, owner: room to add a couple of players during a run, salary decisions later).
 - Every player has a position; playing out of position hurts defense.
 - The draft fills open spots; later signings force cuts.
 - **Cuts need cover (v1.1, owner):** a player can be cut only if someone else on the team plays his position (anyone can DH). A cut starter is replaced by that teammate.
@@ -72,7 +72,7 @@ Owner picked **#3**: the game is mostly menus and cards plus one animated field,
 - **Power-ups:** team-wide passive effects not tied to a player that last all run (e.g. *Juiced Baseballs*, *Analytics Dept.*, *Rally Monkey*, *Ironclad Bullpen*). Offered in the draft and sold in the Front Office.
 
 ### 5.4 The at-bat (hybrid engine)
-- Always 9 full innings. One decision per at-bat; low-stakes at-bats auto-resolve, so a game is ~45–60 decisions in ~5–8 minutes.
+- 5 innings (v1.1). **Key moments only (v1.2, owner):** the user decides when a runner is on 2nd or 3rd, when the batting team's best hitter is up, and in the final inning and extras; routine at-bats play themselves (a toggle lets the user manage every at-bat). About 20 decisions a game. Played cards are amplified (×1.3, owner bonus ×1.4) so each decision matters more.
 - **Scouting report.** Every pitcher has a known pitch mix (e.g. "Fastball 50% · Slider 30% · Changeup 20%") and every batter a known approach mix. Before each at-bat the scouting report shows one of: an **exact read** ("Heater, up in the zone"), a **vague read** ("something hard"), or **no read** (just the pitch mix). Better reads come from player stats (e.g. a hitter's Eye), power-ups (*Analytics Dept.*), and coaching. **Reads never lie.** When the read is vague or missing, the odds bar shows the honest blended odds across the possible pitches.
 - **Offense:** you see the scouting report on the pitch. You answer with a swing card. Batter stats, pitcher stats, card, and hint build a visible **odds bar** (K / Out / BB / 1B / 2B / 3B / HR), then it rolls.
 - **Defense mirrors it:** the batter shows an approach ("sitting on fastballs", "choking up"); you choose a pitch.

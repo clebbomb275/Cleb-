@@ -1,5 +1,5 @@
-import { newRun, draftPick, rosterIds, def, effective, canSkip, skipGame, startGame, seriesName, opponentFor, buildDeck, callupsToday, resumeScreen, SERIES, type RunState } from '../run/run';
-import { openOffice, sign, payroll, buyPowerUp, buyCoaching, acceptTrade, cut, resolveLevelUp, leaveOffice, rerollFreeAgents, type Office } from '../run/frontoffice';
+import { newRun, draftPick, rosterIds, def, effective, canSkip, skipGame, startGame, seriesName, opponentFor, buildDeck, callupsToday, resumeScreen, BENCH_MAX, PEN_MAX, SERIES, type RunState } from '../run/run';
+import { openOffice, sign, payroll, salaryOf, buyPowerUp, buyCoaching, acceptTrade, cut, resolveLevelUp, leaveOffice, rerollFreeAgents, type Office } from '../run/frontoffice';
 import { saveRun, loadRun, loadMeta, saveMeta, clearRun, claimTitle, type Meta } from '../run/save';
 import { START_TEAMS, ARCHETYPES } from '../content/teams';
 import { POWERUPS } from '../content/powerups';
@@ -37,12 +37,12 @@ function teams() {
 }
 function help() {
   return `<div class="panel"><h2>How to play</h2>
-  <p><b>Every at-bat is one choice.</b> When you bat, pick a swing. When you pitch, pick a pitch. Basic moves (Swing Away, Fastball) are always available; the cards in your hand are stronger or riskier options.</p>
+  <p><b>Games are five innings, and you manage the key moments.</b> Routine at-bats play themselves. You step in when a runner is on 2nd or 3rd, when a team's best hitter is up, and in the final inning. Then you pick a swing or a pitch: basic moves (Swing Away, Fastball) are always there, and the cards in your hand swing the odds hard.</p>
   <p><b>Read the odds bar.</b> It shows the real chances of every outcome before you commit. Safe cards mean fewer strikeouts and fewer homers. Risky cards mean more of both.</p>
   <p><b>Scouting report.</b> Sometimes you know exactly what's coming, sometimes only "something hard", sometimes nothing but the pitcher's mix. Reads never lie. A hitter's Eye and your scouting upgrades improve them.</p>
   <p><b>Manage the game.</b> Watch your pitcher's stamina bar and go to the bullpen, send runners, and pinch-hit late.</p>
   <p><b>The run.</b> Opening draft, then a five-game season: win three to make the playoffs. Then a best-of-3 Division Series, best-of-3 League Championship Series and best-of-5 World Series.</p>
-  <p><b>Between games</b> the Front Office signs players under a payroll cap, sells power-ups and coaching with cash, and offers trades. Players level up, get hot or cold, and sometimes get hurt: keep a healthy bench.</p>
+  <p><b>Between games</b> the Front Office signs players under a payroll cap, sells power-ups and coaching with cash, and offers trades. You have room for a few more players than you start with. Players level up (each level is a $1M raise), get hot or cold, and sometimes get hurt; a minor-league call-up fills in when nobody healthy is left.</p>
   <p>A ★ on a card means the player at bat or on the mound owns it, which makes it stronger.</p>
   <button class="btn" data-act="title">Got it</button></div>`;
 }
@@ -56,14 +56,14 @@ function draft() {
 }
 function rosterPeek() {
   const r = S.run!;
-  return `<details class="panel"><summary class="px">Your roster (${rosterIds(r).length})</summary><div class="lineup">${rosterIds(r).map(id => `<div class="lrow">${''}<span class="n">${def(id).pos}</span>${face(id)}<span>${def(id).name}</span><span class="sub">$${def(id).salary}M</span></div>`).join('')}</div></details>`;
+  return `<details class="panel"><summary class="px">Your roster (${rosterIds(r).length})</summary><div class="lineup">${rosterIds(r).map(id => `<div class="lrow">${''}<span class="n">${def(id).pos}</span>${face(id)}<span>${def(id).name}</span><span class="sub">$${salaryOf(r, id)}M</span></div>`).join('')}</div></details>`;
 }
-const needsPlace = (r: RunState, id: string) => !!PLAYERS[id].pitches || r.roster.bench.length >= 2;
+const needsPlace = (r: RunState, id: string) => PLAYERS[id].pitches ? r.roster.bullpen.length >= PEN_MAX : r.roster.bench.length >= BENCH_MAX;
 function placeSheet(id: string, act: string, arg: string) {
   const r = S.run!, pitcher = !!PLAYERS[id].pitches;
   const cands = rosterIds(r).filter(x => !!def(x).pitches === pitcher);
   return `<h3>Make room for ${PLAYERS[id].name}</h3><p class="sub">${posName(PLAYERS[id].pos)}. Pick who he replaces. That player is released.</p>
-  <div class="lineup">${cands.map(x => `<button class="lrow" data-act="${act}" data-arg="${arg}|${x}"><span class="n">${def(x).pos}</span>${face(x)}<span>${def(x).name} ${status(r.players[x])}</span><span class="sub">$${def(x).salary}M</span></button>`).join('')}</div>
+  <div class="lineup">${cands.map(x => `<button class="lrow" data-act="${act}" data-arg="${arg}|${x}"><span class="n">${def(x).pos}</span>${face(x)}<span>${def(x).name} ${status(r.players[x])}</span><span class="sub">$${salaryOf(r, x)}M</span></button>`).join('')}</div>
   <button class="btn plain" data-act="closeSheet">Cancel</button>`;
 }
 function record(r: RunState) {
@@ -106,7 +106,7 @@ function results() {
   return `<div class="panel" style="text-align:center"><div class="big" style="color:${s.won ? 'var(--grass)' : 'var(--red)'}">${s.won ? 'WIN' : 'LOSS'}</div><h2><span class="num">${s.score.us}–${s.score.them}</span>${s.opponent ? (s.won ? ' over ' : ' to ') + s.opponent : ''}</h2><p>${record(r)}</p></div>
   <div class="panel"><h3>Payday</h3><p>+$${s.cash} cash (now $${r.cash})</p>
   ${Object.keys(s.xp).length ? `<h3>Experience</h3><div class="lineup">${Object.entries(s.xp).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, x]) => `<div class="lrow"><span></span>${face(id)}<span>${def(id).name}</span><span class="sub">+${Math.round(x * 10) / 10} XP</span></div>`).join('')}</div>` : ''}
-  ${s.levelUps.length ? `<p><b>Level up:</b> ${[...new Set(s.levelUps)].map(id => def(id).name).join(', ')}. Choose their upgrades in the Front Office roster tab.</p>` : ''}
+  ${s.levelUps.length ? `<p><b>Level up:</b> ${[...new Set(s.levelUps)].map(id => def(id).name).join(', ')}. Choose their upgrades in the Front Office roster tab. Each level earns a $1M raise.</p>` : ''}
   ${s.luck.length ? `<h3>Around the clubhouse</h3>${s.luck.map(e => `<p>${luckTxt(e)}</p>`).join('')}` : ''}</div>
   <button class="btn red wide" data-act="afterResults">${r.phase === 'over' || r.phase === 'champion' ? 'Continue' : 'Front office'}</button>`;
 }
@@ -119,7 +119,7 @@ function office() {
     ${o.freeAgents.map(id => `<div class="panel">${playerCard(PLAYERS[id])}<button class="btn" data-act="sign" data-arg="${id}">Sign for $${PLAYERS[id].salary}M</button></div>`).join('') || '<div class="panel"><p>Everyone worth signing is signed. Check back after the next game.</p></div>'}
     <button class="btn plain" data-act="reroll">New free agents ($${2 + o.rerolls} cash)</button>`;
   if (S.tab === 'roster') body = rosterIds(r).map(id => `<div class="panel">${playerCard(effective(r, id), { inst: r.players[id], story: false })}
-    <div class="row">${r.players[id]?.levelUps ? `<button class="btn sm" data-act="levelUp" data-arg="${id}">Choose upgrade</button>` : ''}<button class="btn sm plain" data-act="release" data-arg="${id}">Release ($${def(id).salary}M off payroll)</button></div></div>`).join('');
+    <div class="row">${r.players[id]?.levelUps ? `<button class="btn sm" data-act="levelUp" data-arg="${id}">Choose upgrade</button>` : ''}<button class="btn sm plain" data-act="release" data-arg="${id}">Release ($${salaryOf(r, id)}M off payroll)</button></div></div>`).join('');
   if (S.tab === 'power') body = `${o.powerups.map(id => `<div class="panel"><h3>${POWERUPS[id].name}</h3><p>${POWERUPS[id].text}</p><button class="btn" data-act="buyPower" data-arg="${id}">Buy for $${POWERUPS[id].cost}</button></div>`).join('') || '<div class="panel"><p>Sold out until the next game.</p></div>'}
     ${r.powerups.length ? `<div class="panel"><h3>Yours</h3>${r.powerups.map(p => `<p><b>${POWERUPS[p].name}</b>: ${POWERUPS[p].text}</p>`).join('')}</div>` : ''}`;
   if (S.tab === 'coach') body = o.coaching.map((c, i) => `<div class="panel"><h3>${c.kind === 'remove-card' ? 'Drop a play' : c.kind === 'teach-card' ? 'Teach a new play' : 'Advance scouting'}</h3>
