@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diamond Deal</title>
+<meta name="claude:search" content="Diamond Deal is a baseball-themed poker roguelike deckbuilder. Play poker hands renamed as baseball hits such as Single, Double, Rally and Home Run to score runs against rival clubs and ace pitchers, then spend payroll on a roster of players with special abilities, training camps that level up hands, and coaching tips that change your cards. Set in a night ballpark with a scoreboard, a chalked diamond and vintage trading-card style cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a night game under the lights — loud, warm, playful, easy to read at a glance
+   IDEA: the page is a ballpark: scoreboard on the left, the infield is the card table, cards are vintage trading cards
+   PICTURE: mown outfield stripes and a chalked diamond behind the swing, players drawn as little batter portraits
+   COLOUR and TYPE: turf green field, green-black scoreboard, cream cards, stitch red and hit-blue; Alfa Slab One + Barlow Condensed
+   LAYOUT: scoreboard column | roster across the top, diamond in the middle, hand along the bottom; stacks on phones */
+:root{color-scheme:dark;--board:#0b2419;--cell:#06160f;--sage:#9fc2aa;--chalk:#f4f1e6;--cream:#f7f0dc;--ink:#1d1a16;
+  --turf:#1e6b39;--turf2:#1a6033;--dirt:#b4733f;--red:#d22f2a;--blue:#2f86de;--gold:#f0bf3c;--green:#3fb26b;
+  --cw:clamp(50px,9.2vw,84px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--board);color:var(--chalk);font:600 17px/1.35 "Barlow Condensed",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.45}
+.slab{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;letter-spacing:.01em}
+#app{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+/* scoreboard */
+#board{background:var(--board);border-right:4px solid #08190f;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:inset -10px 0 30px #0004}
+.brand{font-size:26px;line-height:1;color:var(--chalk)}
+.brand span{color:var(--red)}
+.cellb{background:var(--cell);border-radius:10px;padding:8px 10px;box-shadow:inset 0 2px 8px #000a}
+.cellb small{display:block;color:var(--sage);font-size:14px;font-weight:600}
+.cellb b{font-size:28px;line-height:1.05;font-family:"Alfa Slab One",serif;font-weight:400}
+.opp b{font-size:21px}.opp p{margin:2px 0 0;font-size:15px;color:#ffd7cf;font-weight:500}
+.opp.boss{background:#3a0e0c}
+.tgt b{color:var(--gold)}
+.hp{text-align:center}
+#hpName{font-size:19px;min-height:24px}
+#hpName em{font-style:normal;color:var(--sage);font-size:15px}
+.hpbox{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin-top:4px}
+.hpbox span{border-radius:8px;padding:4px 6px;font:400 24px "Alfa Slab One",serif;transition:transform .12s}
+.hpbox span.bump{transform:scale(1.18)}
+.hits{background:var(--blue);text-align:right}.pow{background:var(--red);text-align:left}
+.hpbox i{font-style:normal;font-size:22px;color:var(--sage)}
+.hplab{display:grid;grid-template-columns:1fr 1fr;font-size:13px;color:var(--sage);margin-top:2px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats .cellb{text-align:center}.stats b{font-size:24px}
+.atb b{color:var(--blue)}.fl b{color:#ff8a7a}.mon b{color:var(--gold)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.btn{min-height:44px;padding:8px 14px;border-radius:10px;background:#21402f;font-size:17px;font-weight:700;box-shadow:0 3px 0 #0a1a11}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #0a1a11}
+.btn.go{background:var(--blue);box-shadow:0 3px 0 #1a4f86}
+.btn.red{background:var(--red);box-shadow:0 3px 0 #7d1612}
+.btn.gold{background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #8a6a16}
+.btn.sm{min-height:36px;padding:4px 10px;font-size:15px}
+/* field */
+#field{position:relative;display:grid;grid-template-rows:auto auto 1fr auto;min-height:100vh;
+  background:repeating-linear-gradient(90deg,var(--turf) 0 70px,var(--turf2) 70px 140px);overflow:hidden}
+#field::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% -10%,#fff3 0,#0000 55%),radial-gradient(90% 80% at 50% 120%,#0006,#0000 60%);pointer-events:none}
+#diamond{position:absolute;left:50%;top:52%;width:min(560px,90%);transform:translate(-50%,-50%);opacity:.9;pointer-events:none}
+#top{position:relative;z-index:2;display:flex;gap:14px;align-items:flex-start;padding:12px 14px 6px;flex-wrap:wrap}
+.shelf{background:#0b2a1acc;border-radius:12px;padding:8px;box-shadow:inset 0 2px 10px #0008}
+.shelf h3{margin:0 0 6px;font-size:14px;color:var(--sage);font-weight:600}
+.row{display:flex;gap:8px;min-height:calc(var(--cw)*1.4)}
+#rosterShelf{flex:1 1 360px}#consShelf{flex:0 1 auto}
+.empty{width:calc(var(--cw)*1.0);height:calc(var(--cw)*1.4);border:2px dashed #ffffff30;border-radius:10px}
+/* player card */
+.pc{position:relative;width:calc(var(--cw)*1.0);height:calc(var(--cw)*1.4);border-radius:9px;background:var(--cream);padding:4px;box-shadow:0 4px 0 #0006;display:flex;flex-direction:column;color:var(--ink);transition:transform .15s}
+.pc .art{flex:1;border-radius:6px;background:linear-gradient(#7cc3f2,#bfe3f7 60%,#6fae63 61%);border:3px solid var(--rc);position:relative;overflow:hidden}
+.pc svg{position:absolute;inset:auto 0 0 0;width:100%;height:100%}
+.pc .nm{font-size:13px;line-height:1.05;font-weight:700;text-align:center;padding-top:3px;height:2.2em;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.pc .no{position:absolute;top:4px;left:6px;font:400 12px "Alfa Slab One";color:#fff;text-shadow:0 1px 0 #000}
+.r0{--rc:#2f63b5}.r1{--rc:#2e8b57}.r2{--rc:#c4312a}
+.pc.r2{background:linear-gradient(135deg,#f7f0dc,#f6dd8c,#f7f0dc)}
+.pc.on,.cs.on{transform:translateY(-6px);outline:3px solid var(--gold)}
+.pc .val{position:absolute;right:5px;top:4px;font-size:13px;background:var(--ink);color:var(--gold);border-radius:6px;padding:0 4px}
+/* consumable card */
+.cs{position:relative;width:calc(var(--cw)*1.0);height:calc(var(--cw)*1.4);border-radius:9px;padding:6px 5px;box-shadow:0 4px 0 #0006;display:flex;flex-direction:column;justify-content:space-between;text-align:center;transition:transform .15s}
+.cs.camp{background:linear-gradient(160deg,#2b5fae,#173d78);color:#fff}
+.cs.camp::before{content:"";position:absolute;left:8px;top:22%;width:58%;height:34%;background:var(--gold);clip-path:polygon(0 0,100% 50%,0 100%);opacity:.9}
+.cs.tip{background:#8a5a2b;color:var(--ink);justify-content:flex-start;gap:4px;padding:30% 14% 10%}
+.cs.tip::before{content:"";position:absolute;inset:16% 10% 8%;background:var(--cream);border-radius:4px}
+.cs.tip::after{content:"";position:absolute;left:36%;width:28%;top:9%;height:12%;background:#c9c3b3;border-radius:3px}
+.cs .k,.cs .nm{z-index:1}
+.cs .k{position:relative;font-size:12px;font-weight:700;opacity:.85}
+.cs .nm{position:relative;font-size:13px;line-height:1.05;font-weight:700}
+.cs.pack{background:repeating-linear-gradient(45deg,#d22f2a 0 10px,#b62521 10px 20px);color:#fff}
+.cs.upg{background:linear-gradient(#0b2419,#173b2a);color:var(--gold);border:2px solid var(--gold)}
+/* playing cards */
+.card{position:relative;flex:none;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:9px;background:var(--cream);color:var(--sc);box-shadow:0 4px 0 #0007,inset 0 0 0 3px #fff8;transition:transform .14s,opacity .2s;padding:0}
+.card .rk{position:absolute;left:6px;top:3px;font:400 calc(var(--cw)*.26) "Alfa Slab One",serif;line-height:1}
+.card .rk2{position:absolute;right:6px;bottom:3px;font:400 calc(var(--cw)*.26) "Alfa Slab One",serif;line-height:1;transform:rotate(180deg)}
+.card .pip{position:absolute;left:50%;top:50%;width:46%;height:46%;transform:translate(-50%,-50%)}
+.card .tag{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:12px;line-height:1;padding:2px 4px;border-radius:4px;background:var(--ink);color:var(--cream);white-space:nowrap}
+.card.corked{box-shadow:0 4px 0 #0007,inset 0 0 0 3px var(--red)}
+.card.sticky{box-shadow:0 4px 0 #0007,inset 0 0 0 3px var(--blue)}
+.card.allstar{background:linear-gradient(135deg,#fff7d6,#f5d76e)}
+.card.gold{background:linear-gradient(135deg,#f6d77a,#d9a531);}
+.card.sel{transform:translateY(-22px)}
+.card.debuff{filter:grayscale(1) brightness(.75)}
+.card.dim{opacity:.45}
+.card.scoring{transform:translateY(-14px)}
+.hit{animation:hit .22s}
+@keyframes hit{50%{transform:translateY(-14px) scale(1.12) rotate(-3deg)}}
+#hand{display:flex;justify-content:center;align-items:flex-end;padding:30px 8px 6px;--n:8}
+#hand .card+.card{margin-left:min(8px,calc((100% - var(--n)*var(--cw))/(var(--n) - 1)))}
+#stage{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 14px;gap:12px}
+#bottom{position:relative;z-index:2;background:linear-gradient(#0000,#0b2419cc 40%);padding-bottom:12px}
+.ctrls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:4px 10px}
+.playrow{display:flex;gap:10px;justify-content:center;min-height:calc(var(--cw)*1.4 + 16px);align-items:flex-end}
+.callout{font-size:clamp(26px,5vw,46px);line-height:1;text-align:center;text-shadow:0 3px 0 #0008;min-height:1.1em}
+.callout small{display:block;font:600 18px "Barlow Condensed";color:var(--chalk);text-shadow:none}
+#detail{position:relative;z-index:3;margin:0 14px;display:none}
+#detail.on{display:flex}
+.dt{background:var(--cream);color:var(--ink);border-radius:12px;padding:10px 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 18px #0008;max-width:640px}
+.dt b{font:400 19px "Alfa Slab One"}.dt p{margin:0;font-weight:500;flex:1 1 220px}
+.dt .rar{font-size:14px;color:#6a5f50}
+/* panels on the field */
+.panel{background:#0b2419ee;border-radius:16px;padding:16px;box-shadow:0 10px 30px #0009;width:min(860px,100%)}
+.panel h2{margin:0 0 4px;font:400 clamp(26px,4vw,38px)/1.05 "Alfa Slab One";text-wrap:balance}
+.panel p{margin:4px 0;font-weight:500}
+.tickets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.ticket{background:var(--cream);color:var(--ink);border-radius:12px;padding:12px;position:relative;display:flex;flex-direction:column;gap:6px;
+  -webkit-mask:radial-gradient(circle 10px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 10px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.ticket small{font-size:14px;color:#6a5f50}
+.ticket b{font:400 20px "Alfa Slab One";line-height:1.1}
+.ticket .t{font:400 24px "Alfa Slab One";color:#a2261f}
+.ticket.boss{background:#ffe1d8}
+.ticket .btn{color:var(--chalk)}
+.ticket.done{opacity:.5}.ticket.later{opacity:.75}
+.ticket .rw{font-size:15px;color:#4c6b2f}
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
+.item{background:#ffffff12;border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.item p{font-size:15px;font-weight:500;margin:0;color:#dfe9e2}
+.item .price{color:var(--gold);font:400 18px "Alfa Slab One"}
+.item.sold{opacity:.35}
+.sect{margin-top:14px;font-size:15px;color:var(--sage)}
+.sumrow{display:flex;justify-content:space-between;border-bottom:1px dashed #ffffff30;padding:6px 0;font-size:18px}
+.sumrow b{color:var(--gold)}
+/* modal */
+#modal{position:fixed;inset:0;background:#000a;z-index:50;display:none;align-items:center;justify-content:center;padding:14px}
+#modal.on{display:flex}
+.sheet{background:var(--board);border-radius:16px;max-width:860px;width:100%;max-height:90vh;overflow:auto;padding:18px;box-shadow:0 20px 60px #000}
+.sheet h2{margin:0 0 8px;font:400 28px "Alfa Slab One"}
+.sheet table{width:100%;border-collapse:collapse;font-size:16px}
+.sheet td,.sheet th{padding:6px 8px;border-bottom:1px solid #ffffff1c;text-align:left}
+.sheet td.n{text-align:right;font-variant-numeric:tabular-nums}
+.sheet th{color:var(--sage);font-weight:600}
+.sheet p,.sheet li{font-weight:500}
+.deckgrid{display:flex;flex-wrap:wrap;gap:4px;--cw:44px;margin-bottom:8px}
+.deckgrid .card{box-shadow:0 2px 0 #0007}
+.choices{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:12px 0}
+.choice{display:flex;flex-direction:column;align-items:center;gap:6px;width:170px;text-align:center}
+.choice p{font-size:15px;margin:0}
+/* pops */
+.pop{position:fixed;z-index:60;pointer-events:none;font:400 20px "Alfa Slab One";padding:2px 8px;border-radius:8px;transform:translate(-50%,-100%);animation:pop .9s ease-out forwards;white-space:nowrap}
+.pop.h{background:var(--blue)}.pop.p{background:var(--red)}.pop.m{background:var(--gold);color:var(--ink)}.pop.n{background:#333}
+@keyframes pop{0%{opacity:0;margin-top:6px}15%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-34px}}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:70;background:var(--cream);color:var(--ink);padding:8px 14px;border-radius:10px;font-weight:700;display:none}
+.title{max-width:640px;text-align:center}
+.title h1{font:400 clamp(44px,8vw,78px)/.95 "Alfa Slab One";margin:0;text-shadow:0 5px 0 #0007}
+.title h1 span{color:var(--red)}
+.title .tg{font-size:20px;margin:8px 0 18px}
+@media (prefers-reduced-motion:reduce){.pop{animation-duration:.01s}.hit{animation:none}*{transition:none!important}}
+@media (max-width:760px){
+  #app{grid-template-columns:minmax(0,1fr)}
+  #board{border-right:0;border-bottom:4px solid #08190f;padding:8px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  #board>*{grid-column:span 3}
+  .brand{display:none}
+  #board .opp{grid-column:span 6;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .opp b{font-size:18px}.opp p{font-size:14px}
+  .cellb b{font-size:20px}.cellb small{font-size:13px}
+  #board .hp{grid-column:span 6}
+  .hpbox span{font-size:19px}
+  #board .stats{grid-column:span 6;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .stats b{font-size:19px}
+  #board .btns{grid-column:span 6;margin:0}
+  .btn.sm{min-height:40px}
+  #field{min-height:0}
+  .tickets{grid-template-columns:minmax(0,1fr)}
+  #top{padding:8px 8px 4px;gap:8px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="s-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="M7 3.6c3 3 3 13.8 0 16.8M17 3.6c-3 3-3 13.8 0 16.8" stroke="#f7f0dc" stroke-width="1.6" fill="none" stroke-dasharray="1.8 1.5"/></symbol>
+  <symbol id="s-bat" viewBox="0 0 24 24"><path d="M15.6 2.9c1.5-1.4 4.6-.9 5.4.4.8 1.2.4 3-1 4.2L8.6 17.6l-2.3-2.2z" fill="currentColor"/><path d="M6 15.8l2.2 2.2-2 1.9-2.2-2.1z" fill="currentColor"/><circle cx="3.4" cy="20.6" r="2.4" fill="currentColor"/></symbol>
+  <symbol id="s-plate" viewBox="0 0 24 24"><path d="M3 2.5h18v10.5l-9 9-9-9z" fill="currentColor"/><path d="M5.5 5h13v7l-6.5 6.5-6.5-6.5z" fill="none" stroke="#f7f0dc" stroke-width="1.2" opacity=".6"/></symbol>
+  <symbol id="s-cap" viewBox="0 0 24 24"><path d="M2 16c0-7 4.5-11.5 10-11.5S21 9 21 15v1z" fill="currentColor"/><path d="M13 16h10c0 2.4-1.8 3.2-3.6 3.2H11.5z" fill="currentColor"/><circle cx="11.6" cy="4.3" r="1.5" fill="currentColor"/><path d="M12 5v10" stroke="#f7f0dc" stroke-width="1" opacity=".6"/></symbol>
+  <symbol id="batter" viewBox="0 0 60 70">
+    <rect x="43" y="2" width="5" height="46" rx="2.5" style="fill:#c8955a" transform="rotate(24 45 44)"/>
+    <path d="M8 72C10 54 17 45 30 43c13 2 20 11 22 29z" style="fill:var(--jc)"/>
+    <path d="M30 43l-4 10h8z" style="fill:#fff" opacity=".5"/>
+    <circle cx="30" cy="30" r="10.5" style="fill:var(--sk)"/>
+    <path d="M18.5 28c0-11 23-11 23 0z" style="fill:var(--cc)"/>
+    <path d="M38 26.5h10c0 2.4-2 3.3-4 3.3h-6z" style="fill:var(--cc)"/>
+    <circle cx="34" cy="31" r="1.4" style="fill:#2a1d14"/>
+    <path d="M31 36c2 1.2 4 1.2 5.5 0" stroke="#2a1d14" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+<div id="app">
+  <aside id="board" aria-label="Scoreboard"></aside>
+  <main id="field">
+    <svg id="diamond" viewBox="0 0 400 300" aria-hidden="true">
+      <path d="M200 285 L40 140 A230 230 0 0 1 360 140 Z" fill="#b4733f" opacity=".35"/>
+      <path d="M200 270 L290 180 L200 90 L110 180 Z" fill="#1e6b39" stroke="#f4f1e6" stroke-width="3" opacity=".9"/>
+      <circle cx="200" cy="180" r="16" fill="#b4733f" opacity=".7"/>
+      <g fill="#f4f1e6"><rect x="283" y="173" width="14" height="14" transform="rotate(45 290 180)"/><rect x="193" y="83" width="14" height="14" transform="rotate(45 200 90)"/><rect x="103" y="173" width="14" height="14" transform="rotate(45 110 180)"/><path d="M192 266h16v6l-8 7-8-7z"/></g>
+      <path d="M200 270 L30 100 M200 270 L370 100" stroke="#f4f1e6" stroke-width="2" opacity=".5"/>
+    </svg>
+    <section id="top"></section>
+    <div id="detail"></div>
+    <section id="stage"></section>
+    <section id="bottom"></section>
+  </main>
+</div>
+<div id="modal" role="dialog" aria-modal="true"></div>
+<div id="toast"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const fx=n=>Number.isInteger(n)?String(n):n.toFixed(2).replace(/0$/,'');
+
+const SUITS=[{k:'ball',n:'Balls',c:'#c8231d'},{k:'bat',n:'Bats',c:'#7a4a1e'},{k:'plate',n:'Plates',c:'#1f4ea3'},{k:'cap',n:'Caps',c:'#1d7a3e'}];
+const RN={11:'J',12:'Q',13:'K',14:'A'};
+const rl=r=>RN[r]||String(r);
+const chip=r=>r===14?11:r>10?10:r;
+const ENH={corked:'Corked',sticky:'Sticky',allstar:'All-Star',gold:'Gold'};
+
+const HANDS=[
+ {k:'perfect',n:'Perfect Game',d:'Five of a kind',h:120,p:12,lh:35,lp:3,camp:'Perfect Practice'},
+ {k:'slam',n:'Grand Slam',d:'Straight flush: 5 in a row, one suit',h:100,p:8,lh:40,lp:4,camp:'Spring Training'},
+ {k:'homer',n:'Home Run',d:'Four of a kind',h:60,p:7,lh:30,lp:3,camp:'Weight Room'},
+ {k:'loaded',n:'Bases Loaded',d:'Full house: three of a kind + a pair',h:40,p:4,lh:25,lp:2,camp:'Situational Hitting'},
+ {k:'team',n:'Team Effort',d:'Flush: 5 cards of one suit',h:35,p:4,lh:15,lp:2,camp:'Team Bonding'},
+ {k:'rally',n:'Rally',d:'Straight: 5 ranks in a row',h:30,p:4,lh:30,lp:3,camp:'Baserunning Clinic'},
+ {k:'triple',n:'Triple',d:'Three of a kind',h:30,p:3,lh:20,lp:2,camp:'Wind Sprints'},
+ {k:'double',n:'Double',d:'Two pair',h:20,p:2,lh:20,lp:1,camp:'Gap Power'},
+ {k:'single',n:'Single',d:'One pair',h:10,p:2,lh:15,lp:1,camp:'Batting Cage'},
+ {k:'bunt',n:'Bunt',d:'High card',h:5,p:1,lh:10,lp:1,camp:'Bunting Drills'},
+];
+const HM=Object.fromEntries(HANDS.map((h,i)=>[h.k,{...h,i}]));
+
+const P=(k,n,r,c,d,o={})=>({k,n,r,c,d,...o});
+const PLAYERS=[
+ P('bench','Bench Coach',0,2,'+4 Power',{hand(x){x.add({p:4})}}),
+ P('setter','Table Setter',0,3,'+8 Power if the hand contains a pair',{hand(x){x.f.pair&&x.add({p:8})}}),
+ P('contact','Contact Hitter',0,4,'+50 Hits if the hand contains a pair',{hand(x){x.f.pair&&x.add({h:50})}}),
+ P('twin','Twin Killing',0,4,'+10 Power if the hand contains two pair',{hand(x){x.f.twopair&&x.add({p:10})}}),
+ P('slug','Slugger',0,4,'+12 Power if the hand contains three of a kind',{hand(x){x.f.trips&&x.add({p:12})}}),
+ P('speed','Speedster',0,4,'+12 Power if the hand contains a Rally',{hand(x){x.f.straight&&x.add({p:12})}}),
+ P('leader','Clubhouse Leader',0,4,'+10 Power if the hand contains a Team Effort',{hand(x){x.f.flush&&x.add({p:10})}}),
+ P('hawk','Ball Hawk',0,5,'Scored Balls cards give +3 Power',{card(x,c){c.suit===0&&x.add({p:3})}}),
+ P('lumber','Lumberjack',0,5,'Scored Bats cards give +3 Power',{card(x,c){c.suit===1&&x.add({p:3})}}),
+ P('thief','Plate Thief',0,5,'Scored Plates cards give +3 Power',{card(x,c){c.suit===2&&x.add({p:3})}}),
+ P('capper','Cap Collector',0,5,'Scored Caps cards give +3 Power',{card(x,c){c.suit===3&&x.add({p:3})}}),
+ P('small','Small Ball',0,3,'+18 Power if you swing with 3 or fewer cards',{hand(x){x.played.length<=3&&x.add({p:18})}}),
+ P('even','Even Keel',0,4,'Scored 2, 4, 6, 8 and 10 give +4 Power',{card(x,c){c.rank<=10&&c.rank%2===0&&x.add({p:4})}}),
+ P('odd','Oddball',0,4,'Scored A, 3, 5, 7 and 9 give +31 Hits',{card(x,c){(c.rank===14||(c.rank<10&&c.rank%2))&&x.add({h:31})}}),
+ P('stars','Star Power',0,5,'Scored J, Q and K give +30 Hits',{card(x,c){c.rank>10&&c.rank<14&&x.add({h:30})}}),
+ P('season','Season Ticket Holder',0,4,'Earn $4 after every win',{end(){return 4}}),
+ P('batboy','Batboy',0,4,'Earn $2 for each unused foul after a win',{end(){return 2*S.fouls}}),
+ P('knuck','Knuckleballer',0,4,'+0 to +20 Power, different every at-bat',{hand(x){x.add({p:rnd(21)})}}),
+ P('ace','Ace in the Hole',1,6,'Scored Aces give +20 Hits and +4 Power',{card(x,c){c.rank===14&&x.add({h:20,p:4})}}),
+ P('pinch','Pinch Hitter',1,6,'×3 Power on your last at-bat of a game',{hand(x){x.last&&x.add({x:3})}}),
+ P('rallycap','Rally Cap',1,6,'Gains +1 Power every time you use a foul. Now +{v}',{v0:0,hand(x,i){i.v&&x.add({p:i.v})},foul(i){i.v++}}),
+ P('streak','Hot Streak',1,6,'Gains +2 Power every at-bat, resets after a Bunt. Now +{v}',{v0:0,hand(x,i){if(x.type==='bunt'){i.v=0;x.note('Reset!')}else{i.v+=2;x.add({p:i.v})}}}),
+ P('vet','Veteran Presence',1,6,'+3 Power for each player on your roster',{hand(x){x.add({p:3*S.roster.length})}}),
+ P('money','Moneyball',1,6,'+1 Power for every $3 you have',{hand(x){const v=Math.floor(S.money/3);v&&x.add({p:v})}}),
+ P('board','Scoreboard Operator',1,5,'+3 Hits for each card left in your deck',{hand(x){S.draw.length&&x.add({h:3*S.draw.length})}}),
+ P('mascot','Mascot',1,6,'1 in 3 chance of ×3 Power',{hand(x){if(rnd(3)===0)x.add({x:3});else x.note('Nope')}}),
+ P('captain',"Captain's Arm",1,7,'Each King held in your hand gives ×1.5 Power',{held(x,c){c.rank===13&&x.add({x:1.5})}}),
+ P('switch','Switch Hitter',1,7,'Rally and Team Effort can be made with 4 cards'),
+ P('dh','Designated Hitter',1,7,'The first scored card scores twice'),
+ P('rain','Rain Delay',1,6,'+1 foul every game'),
+ P('bullpen','Bullpen Depth',1,7,'+1 at-bat every game'),
+ P('deep','Deep Bench',1,6,'+1 hand size'),
+ P('hof','Hall of Famer',2,9,'×3 Power',{hand(x){x.add({x:3})}}),
+ P('iron','Iron Man',2,8,'Gains ×0.25 Power for each Training Camp you use. Now ×{v}',{v0:1,hand(x,i){i.v>1&&x.add({x:i.v})}}),
+ P('cleanup','Cleanup Hitter',2,8,'×2 Power if the hand is Bases Loaded or better',{hand(x){HM[x.type].i<=3&&x.add({x:2})}}),
+ P('seventh','Seventh-Inning Stretch',2,8,'Every 7th at-bat gets ×5 Power. {v} to go',{v0:7,hand(x,i){i.v--;if(i.v<=0){i.v=7;x.add({x:5})}}}),
+ P('mvp','MVP Candidate',2,9,'Gains ×0.1 Power for each spare at-bat when you win a game. Now ×{v}',{v0:1,hand(x,i){i.v>1&&x.add({x:i.v})}}),
+];
+const PM=Object.fromEntries(PLAYERS.map(p=>[p.k,p]));
+
+const enh=(e,max,n,d)=>({max,n,d,use(cs){cs.forEach(c=>c.enh=e)}});
+const TIPS={
+ pep:{max:2,n:'Pep Talk',d:'Raise the rank of up to 2 selected cards by one',use(cs){cs.forEach(c=>c.rank=c.rank===14?2:c.rank+1)}},
+ sw0:{max:3,n:'New Uniforms: Balls',d:'Turn up to 3 selected cards into Balls',use(cs){cs.forEach(c=>c.suit=0)}},
+ sw1:{max:3,n:'New Uniforms: Bats',d:'Turn up to 3 selected cards into Bats',use(cs){cs.forEach(c=>c.suit=1)}},
+ sw2:{max:3,n:'New Uniforms: Plates',d:'Turn up to 3 selected cards into Plates',use(cs){cs.forEach(c=>c.suit=2)}},
+ sw3:{max:3,n:'New Uniforms: Caps',d:'Turn up to 3 selected cards into Caps',use(cs){cs.forEach(c=>c.suit=3)}},
+ cork:enh('corked',2,'Cork the Bat','Make up to 2 selected cards Corked: +4 Power when scored'),
+ tar:enh('sticky',2,'Pine Tar','Make up to 2 selected cards Sticky: +30 Hits when scored'),
+ star:enh('allstar',1,'All-Star Nod','Make 1 selected card an All-Star: ×1.5 Power when scored'),
+ gold:enh('gold',1,'Gold Glove','Make 1 selected card Gold: earn $3 when scored'),
+ waive:{max:2,n:'Waivers',d:'Release up to 2 selected cards from your deck for good',use(cs){const ids=new Set(cs.map(c=>c.id));S.deck=S.deck.filter(c=>!ids.has(c.id));S.hand=S.hand.filter(c=>!ids.has(c.id))}},
+ clone:{max:1,n:'Farm System',d:'Add a copy of 1 selected card to your deck',use(cs){const c={...cs[0],id:uid++};S.deck.push(c);S.hand.push(c)}},
+ bonus:{max:0,n:"Owner's Bonus",d:'Double your money (up to +$20)',use(){S.money+=Math.max(0,Math.min(S.money,20))}},
+ scout:{max:0,n:'Scouting Report',d:'Create 2 random Training Camp cards (if you have room)',use(){for(let i=0;i<2&&S.cons.length<S.maxCons;i++)S.cons.push({t:'camp',k:randCamp()})}},
+};
+const TIPK=Object.keys(TIPS);
+
+const BOSSES=[
+ {k:'b0',n:'The Junkballer',d:'Balls cards do not score',deb:c=>c.suit===0},
+ {k:'b1',n:'The Bat Breaker',d:'Bats cards do not score',deb:c=>c.suit===1},
+ {k:'b2',n:'The Pickoff Artist',d:'Plates cards do not score',deb:c=>c.suit===2},
+ {k:'b3',n:'The Headhunter',d:'Caps cards do not score',deb:c=>c.suit===3},
+ {k:'shift',n:'The Shift',d:'Face cards (J, Q, K) do not score',deb:c=>c.rank>10&&c.rank<14},
+ {k:'fire',n:'The Fireballer',d:'Hand size −2'},
+ {k:'work',n:'The Workhorse',d:'No fouls this game'},
+ {k:'film',n:'The Film Study',d:'Each hand type scores only once this game'},
+ {k:'closer',n:'The Closer',d:'You get 1 fewer at-bat'},
+ {k:'spit',n:'The Spitballer',d:'Base Hits and Power of every hand are halved'},
+ {k:'wall',n:'The Wall',d:'Twice the usual runs to win'},
+ {k:'zone',n:'The Strike Zone',d:'You must swing with exactly 5 cards'},
+];
+const UPGRADES=[
+ {k:'dugout',n:'Bigger Dugout',d:'+1 roster slot'},
+ {k:'extra',n:'Extra Innings',d:'+1 at-bat every game'},
+ {k:'bp',n:'Batting Practice',d:'+1 foul every game'},
+ {k:'scouting',n:'Scouting Dept.',d:'+1 item in the store'},
+ {k:'boxes',n:'Luxury Boxes',d:'Interest cap raised to $10'},
+ {k:'equip',n:'Equipment Room',d:'+1 consumable slot'},
+ {k:'discount',n:'Discount Night',d:'Everything in the store is 25% off'},
+ {k:'lights',n:'Stadium Lights',d:'+1 hand size'},
+];
+const UM=Object.fromEntries(UPGRADES.map(u=>[u.k,u]));
+const PACKS={
+ campP:{n:'Camp Pack',d:'Pick 1 of 3 Training Camps',c:4},
+ tipP:{n:'Coaching Pack',d:'Pick 1 of 3 Coaching Tips',c:4},
+ faP:{n:'Free Agent Pack',d:'Pick 1 of 2 players',c:6},
+};
+const BASE=[300,800,2000,5000,11000,20000,35000,50000];
+const GAMES=['Exhibition Game','Rivalry Game'];
+const CLUBS=[['Sandlot Squad','Harbor Gulls','Mill Town Miners','Prairie Dogs','River Rats'],['Night Owls','Iron Horses','Coast Comets','Thunder Valley','Ridge Rams']];
+const JERSEY=['#c8231d','#1f4ea3','#1d7a3e','#6b3fa0','#e07b16','#222','#0f7c86','#8a1c3c'];
+const SKIN=['#f0cfa8','#d9a679','#a86f45','#7a4a2a','#e8c19a'];
+
+let S,uid=0,best=0;
+try{best=+localStorage.getItem('dd-best')||0}catch(e){}
+
+const has=k=>S.roster.some(i=>i.k===k);
+const cnt=k=>S.roster.filter(i=>i.k===k).length;
+const isBoss=k=>!!S&&S.phase!=='shop'&&S.game===2&&S.boss.k===k;
+const handSize=()=>8+cnt('deep')+(S.ups.has('lights')?1:0)-(isBoss('fire')?2:0);
+const price=c=>S.ups.has('discount')?Math.max(1,Math.round(c*.75)):c;
+const randCamp=()=>{const w=HANDS.filter(h=>h.k!=='perfect'||S.played.perfect);return pick(w).k};
+function targetFor(sr,g){const b=sr<=8?BASE[sr-1]:Math.round(50000*1.8**(sr-8));if(g===2&&S.boss.k==='wall')return b*4;return Math.round(b*[1,1.5,2][g])}
+function debuffed(c){return S.phase==='play'&&S.game===2&&S.boss.deb?S.boss.deb(c):false}
+
+function newRun(){
+  S={series:1,game:0,money:4,roster:[],cons:[],levels:{},played:{},deck:[],draw:[],hand:[],sel:new Set(),stage:[],
+    maxRoster:5,maxCons:2,ups:new Set(),boss:null,prevBoss:null,upOffer:null,phase:'matchup',atBats:0,fouls:0,runs:0,target:0,
+    typesPlayed:new Set(),shop:[],packs:[],upSold:false,reroll:5,focus:null,sort:'rank',busy:false,skipped:[false,false],opp:[]};
+  HANDS.forEach(h=>{S.levels[h.k]=1;S.played[h.k]=0});
+  for(let s=0;s<4;s++)for(let r=2;r<=14;r++)S.deck.push({id:uid++,rank:r,suit:s,enh:null});
+  newSeries();render();
+}
+function newSeries(){
+  const pool=BOSSES.filter(b=>b.k!==S.prevBoss&&(S.series>1||!['wall','zone'].includes(b.k)));
+  S.boss=pick(pool);S.prevBoss=S.boss.k;S.skipped=[false,false];
+  S.opp=[pick(CLUBS[0]),pick(CLUBS[1])];
+  const u=UPGRADES.filter(u=>!S.ups.has(u.k));S.upOffer=u.length?pick(u).k:null;S.upSold=false;
+}
+function startGame(){
+  S.phase='play';S.target=targetFor(S.series,S.game);S.runs=0;S.typesPlayed=new Set();
+  S.atBats=Math.max(1,4+cnt('bullpen')+(S.ups.has('extra')?1:0)-(isBoss('closer')?1:0));
+  S.fouls=isBoss('work')?0:3+cnt('rain')+(S.ups.has('bp')?1:0);
+  S.draw=shuffle(S.deck.slice());S.hand=[];S.sel.clear();S.stage=[];S.focus=null;
+  drawUp();render();
+}
+function drawUp(){while(S.hand.length<handSize()&&S.draw.length)S.hand.push(S.draw.pop());sortHand()}
+function sortHand(){S.hand.sort(S.sort==='rank'?(a,b)=>b.rank-a.rank||a.suit-b.suit:(a,b)=>a.suit-b.suit||b.rank-a.rank)}
+
+function evaluate(cards){
+  const need=has('switch')?4:5;
+  const br={};cards.forEach(c=>(br[c.rank]=br[c.rank]||[]).push(c));
+  const g=Object.values(br).sort((a,b)=>b.length-a.length||b[0].rank-a[0].rank);
+  const bs={};cards.forEach(c=>(bs[c.suit]=bs[c.suit]||[]).push(c));
+  let flush=null;for(const s in bs)if(bs[s].length>=need)flush=bs[s];
+  let straight=null;const rs=new Set(cards.map(c=>c.rank));if(rs.has(14))rs.add(1);
+  for(let top=14;top>=need&&!straight;top--){
+    let ok=true;for(let i=0;i<need;i++)if(!rs.has(top-i)){ok=false;break}
+    if(ok){const want=new Set();for(let i=0;i<need;i++)want.add(top-i===1?14:top-i);straight=cards.filter(c=>want.delete(c.rank))}
+  }
+  const g0=g[0].length,g1=g[1]?g[1].length:0;
+  const f={pair:g0>=2,twopair:g0>=2&&g1>=2,trips:g0>=3,quads:g0>=4,straight:!!straight,flush:!!flush};
+  const R=(type,scoring)=>({type,scoring:cards.filter(c=>scoring.includes(c)),f});
+  if(g0===5)return R('perfect',cards);
+  if(straight&&flush)return R('slam',[...new Set([...straight,...flush])]);
+  if(g0===4)return R('homer',g[0]);
+  if(g0===3&&g1>=2)return R('loaded',[...g[0],...g[1]]);
+  if(flush)return R('team',flush);
+  if(straight)return R('rally',straight);
+  if(g0===3)return R('triple',g[0]);
+  if(f.twopair)return R('double',[...g[0],...g[1]]);
+  if(g0===2)return R('single',g[0]);
+  return R('bunt',[cards.reduce((a,b)=>b.rank>a.rank?b:a)]);
+}
+function baseOf(type){const H=HM[type],lv=S?S.levels[type]:1;let h=H.h+H.lh*(lv-1),p=H.p+H.lp*(lv-1);
+  if(isBoss('spit')){h=Math.floor(h/2);p=Math.max(1,Math.floor(p/2))}return{h,p,lv}}
+
+function compute(played,held){
+  const ev=evaluate(played),b=baseOf(ev.type);
+  const st={h:b.h,p:b.p,m:0},E=[];
+  const add=(el,d)=>{if(d.h)st.h+=d.h;if(d.p)st.p+=d.p;if(d.x)st.p*=d.x;if(d.m)st.m+=d.m;E.push({el,...d,H:st.h,P:st.p})};
+  if(isBoss('film')&&S.typesPlayed.has(ev.type)){E.push({el:'stage',t:'Already scouted!'});return{ev,b,E,total:0,money:0}}
+  const ctx=(el)=>({type:ev.type,f:ev.f,played,last:S.atBats===1,add:d=>add(el,d),note:t=>E.push({el,t})});
+  ev.scoring.forEach((c,idx)=>{
+    const el='c'+c.id;
+    if(debuffed(c)){E.push({el,t:'Shut down'});return}
+    const times=1+(idx===0?cnt('dh'):0);
+    for(let t=0;t<times;t++){
+      if(t)E.push({el,t:'Again!'});
+      add(el,{h:chip(c.rank)});
+      if(c.enh==='sticky')add(el,{h:30});
+      if(c.enh==='corked')add(el,{p:4});
+      if(c.enh==='allstar')add(el,{x:1.5});
+      if(c.enh==='gold')add(el,{m:3});
+      S.roster.forEach((i,pi)=>{const d=PM[i.k];d.card&&d.card(ctx('p'+pi),c,i)});
+    }
+  });
+  held.forEach(c=>{if(debuffed(c))return;S.roster.forEach(i=>{const d=PM[i.k];d.held&&d.held(ctx('c'+c.id),c,i)})});
+  S.roster.forEach((i,pi)=>{const d=PM[i.k];d.hand&&d.hand(ctx('p'+pi),i)});
+  return{ev,b,E,total:Math.floor(st.h*st.p),money:st.m};
+}
+
+/* ---------- actions ---------- */
+async function swing(){
+  if(S.busy||S.phase!=='play')return;
+  const cards=S.hand.filter(c=>S.sel.has(c.id));
+  if(!cards.length||cards.length>5)return;
+  if(isBoss('zone')&&cards.length!==5){toast('The Strike Zone: swing with exactly 5 cards');return}
+  S.busy=true;S.focus=null;
+  S.hand=S.hand.filter(c=>!S.sel.has(c.id));S.sel.clear();S.stage=cards;
+  const r=compute(cards,S.hand);render();
+  const H=HM[r.ev.type];
+  setHP(`${H.n} <em>lv ${r.b.lv}</em>`,r.b.h,r.b.p);
+  $('#callout').innerHTML=H.n;
+  await sleep(300);
+  r.ev.scoring.forEach(c=>q('c'+c.id)?.classList.add('scoring'));
+  await sleep(250);
+  for(const e of r.E){popEvt(e);if(e.H!=null)setHP(null,e.H,e.P);await sleep(240)}
+  await sleep(200);
+  $('#callout').innerHTML=`${fmt(r.total)}<small>runs</small>`;
+  await countUp(S.runs,S.runs+r.total);
+  S.runs+=r.total;S.money+=r.money;S.played[r.ev.type]++;S.typesPlayed.add(r.ev.type);S.atBats--;
+  await sleep(450);
+  S.stage=[];S.busy=false;
+  if(S.runs>=S.target)return winGame();
+  if(S.atBats<=0)return lose();
+  drawUp();render();
+}
+function foul(){
+  if(S.busy||S.phase!=='play'||S.fouls<=0)return;
+  const n=S.sel.size;if(!n||n>5)return;
+  S.hand=S.hand.filter(c=>!S.sel.has(c.id));S.sel.clear();S.fouls--;
+  S.roster.forEach(i=>{PM[i.k].foul&&PM[i.k].foul(i)});
+  drawUp();render();
+}
+function winGame(){
+  const base=[3,4,5][S.game],spare=S.atBats,cap=S.ups.has('boxes')?10:5,interest=Math.min(cap,Math.floor(S.money/5));
+  const lines=[[`Win vs ${oppName()}`,base],[`Spare at-bats (${spare})`,spare],[`Interest ($1 per $5, max $${cap})`,interest]];
+  S.roster.forEach(i=>{const d=PM[i.k];if(d.end){const v=d.end();v&&lines.push([d.n,v])}if(i.k==='mvp')i.v=+(i.v+.1*spare).toFixed(2)});
+  S.reward=lines;S.phase='win';S.focus=null;
+  if(S.game===2&&S.series>=best){best=S.series;try{localStorage.setItem('dd-best',best)}catch(e){}}
+  render();
+}
+function cashOut(){S.money+=S.reward.reduce((a,l)=>a+l[1],0);S.phase='shop';S.reroll=5;genShop();S.packs=[pick(Object.keys(PACKS)),pick(Object.keys(PACKS))].map(k=>({k}));render()}
+function lose(){S.phase='over';S.focus=null;render()}
+function nextGame(){
+  S.game++;S.focus=null;
+  if(S.game>2){S.game=0;S.series++;if(S.series===9&&!S.endless){S.phase='champ';render();return}newSeries()}
+  S.phase='matchup';render();
+}
+function skipGame(){
+  S.skipped[S.game]=true;
+  if(S.cons.length<S.maxCons){S.cons.push({t:'camp',k:randCamp()});toast('Rainout! You got a free Training Camp')}
+  else{S.money+=3;toast('Rainout! No room for a card, took $3 instead')}
+  S.game++;render();
+}
+function randPlayer(ex=[]){
+  const roll=Math.random(),rar=roll<.68?0:roll<.94?1:2,own=k=>S.roster.some(i=>i.k===k)||ex.includes(k);
+  let pool=PLAYERS.filter(p=>p.r===rar&&!own(p.k));if(!pool.length)pool=PLAYERS.filter(p=>!own(p.k));
+  return pool.length?pick(pool).k:null;
+}
+function genShop(){
+  const n=2+(S.ups.has('scouting')?1:0);S.shop=[];
+  for(let i=0;i<n;i++){
+    const r=Math.random();let it=null;
+    if(r<.6){const k=randPlayer(S.shop.map(s=>s.k));if(k)it={t:'player',k}}
+    if(!it)it=r<.8?{t:'camp',k:randCamp()}:{t:'tip',k:pick(TIPK)};
+    S.shop.push(it);
+  }
+}
+const costOf=it=>price(it.t==='player'?PM[it.k].c:it.t==='pack'?PACKS[it.k].c:it.t==='up'?10:3);
+function roomFor(t){return t==='player'?S.roster.length<S.maxRoster:S.cons.length<S.maxCons}
+function gain(it){if(it.t==='player')S.roster.push({k:it.k,v:PM[it.k].v0??0});else S.cons.push({t:it.t,k:it.k})}
+function buy(i){
+  const it=S.shop[i];if(!it||it.sold)return;const c=costOf(it);
+  if(S.money<c)return toast('Not enough money');if(!roomFor(it.t))return toast(it.t==='player'?'Roster is full: sell a player first':'No room for another card');
+  S.money-=c;gain(it);it.sold=true;render();
+}
+function buyUp(){const k=S.upOffer,c=price(10);if(!k||S.upSold)return;if(S.money<c)return toast('Not enough money');
+  S.money-=c;S.ups.add(k);S.upSold=true;if(k==='dugout')S.maxRoster++;if(k==='equip')S.maxCons++;if(k==='scouting')S.shop.push({t:'player',k:randPlayer()||'bench'});render()}
+function reroll(){if(S.money<S.reroll)return toast('Not enough money');S.money-=S.reroll;S.reroll++;genShop();render()}
+function openPack(i){
+  const p=S.packs[i];if(!p||p.sold)return;const c=price(PACKS[p.k].c);if(S.money<c)return toast('Not enough money');
+  S.money-=c;p.sold=true;
+  let opts=[];
+  if(p.k==='campP')while(opts.length<3){const k=randCamp();if(!opts.some(o=>o.k===k))opts.push({t:'camp',k})}
+  if(p.k==='tipP')while(opts.length<3){const k=pick(TIPK);if(!opts.some(o=>o.k===k))opts.push({t:'tip',k})}
+  if(p.k==='faP'){for(let n=0;n<2;n++){const k=randPlayer(opts.map(o=>o.k));if(k)opts.push({t:'player',k})}}
+  render();
+  modal(`<h2>${PACKS[p.k].n}</h2><p>Pick one, or pass.</p><div class="choices">${opts.map((o,j)=>`<div class="choice">${itemCard(o)}<b>${itemName(o)}</b><p>${itemDesc(o)}</p><button class="btn go sm" data-a="pick" data-i="${j}" ${roomFor(o.t)?'':'disabled'}>${roomFor(o.t)?'Take it':'No room'}</button></div>`).join('')}</div><button class="btn" data-a="close">Pass</button>`);
+  S.packOpts=opts;
+}
+function useCons(i){
+  const c=S.cons[i];if(!c||S.busy)return;
+  if(c.t==='camp'){S.cons.splice(i,1);S.levels[c.k]++;S.roster.forEach(x=>{if(x.k==='iron')x.v=+(x.v+.25).toFixed(2)});toast(`${HM[c.k].n} is now level ${S.levels[c.k]}`)}
+  else{const T=TIPS[c.k],sel=S.hand.filter(x=>S.sel.has(x.id));
+    if(T.max>0&&(S.phase!=='play'||!sel.length||sel.length>T.max))return toast(S.phase!=='play'?'Use this during a game, with cards selected':`Select 1 to ${T.max} card${T.max>1?'s':''} first`);
+    S.cons.splice(i,1);T.use(sel);S.sel.clear();if(S.phase==='play')sortHand();toast(`${T.n} used`)}
+  S.focus=null;render();
+}
+function sell(kind,i){
+  if(S.busy)return;
+  if(kind==='p'){const p=S.roster[i];S.money+=Math.max(1,Math.floor(PM[p.k].c/2));S.roster.splice(i,1)}
+  else{S.cons.splice(i,1);S.money+=1}
+  S.focus=null;
+  if(S.phase==='play'){drawUp()}
+  render();
+}
+function move(i,d){const j=i+d;if(j<0||j>=S.roster.length)return;[S.roster[i],S.roster[j]]=[S.roster[j],S.roster[i]];S.focus={kind:'p',i:j};render()}
+
+/* ---------- view helpers ---------- */
+const q=k=>document.querySelector(`[data-k="${k}"]`);
+function cardHTML(c,cls=''){const s=SUITS[c.suit];
+  return `<button class="card ${c.enh||''} ${cls} ${debuffed(c)?'debuff':''}" data-k="c${c.id}" data-id="${c.id}" style="--sc:${s.c}" aria-label="${rl(c.rank)} of ${s.n}${c.enh?', '+ENH[c.enh]:''}"><span class="rk">${rl(c.rank)}</span><svg class="pip"><use href="#s-${s.k}"/></svg><span class="rk2">${rl(c.rank)}</span>${c.enh?`<span class="tag">${ENH[c.enh]}</span>`:''}</button>`}
+function hashN(s){let h=7;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h}
+function playerCard(k,attrs='',extra=''){const d=PM[k],h=hashN(k);
+  return `<button class="pc r${d.r} ${extra}" ${attrs} style="--jc:${JERSEY[h%8]};--cc:${JERSEY[(h>>3)%8]};--sk:${SKIN[(h>>6)%5]}"><span class="art"><svg viewBox="0 0 60 70" preserveAspectRatio="xMidYMax meet"><use href="#batter"/></svg><span class="no">${h%99+1}</span></span><span class="nm">${d.n}</span></button>`}
+function itemCard(it,attrs='',extra=''){
+  if(it.t==='player')return playerCard(it.k,attrs,extra);
+  if(it.t==='camp')return `<button class="cs camp ${extra}" ${attrs}><span class="k">Training Camp</span><span class="nm">${HM[it.k].camp}</span></button>`;
+  if(it.t==='tip')return `<button class="cs tip ${extra}" ${attrs}><span class="k">Coaching Tip</span><span class="nm">${TIPS[it.k].n}</span></button>`;
+  if(it.t==='pack')return `<button class="cs pack ${extra}" ${attrs}><span class="k">Pack</span><span class="nm">${PACKS[it.k].n}</span></button>`;
+  if(it.t==='up')return `<button class="cs upg ${extra}" ${attrs}><span class="k">Upgrade</span><span class="nm">${UM[it.k].n}</span></button>`;
+}
+const itemName=it=>it.t==='player'?PM[it.k].n:it.t==='camp'?HM[it.k].camp:it.t==='tip'?TIPS[it.k].n:it.t==='pack'?PACKS[it.k].n:UM[it.k].n;
+function itemDesc(it,inst){
+  if(it.t==='player'){const d=PM[it.k];return d.d.replace('{v}',fx(inst?inst.v:d.v0??0))}
+  if(it.t==='camp'){const H=HM[it.k];return `Level up ${H.n} (${H.d.toLowerCase()}): +${H.lh} Hits, +${H.lp} Power`}
+  if(it.t==='tip')return TIPS[it.k].d;
+  if(it.t==='pack')return PACKS[it.k].d;
+  return UM[it.k].d;
+}
+const RAR=['Common','Uncommon','Rare'];
+const oppName=()=>S.game===2?S.boss.n:S.opp[S.game];
+
+function setHP(name,h,p){
+  if(name!=null)$('#hpName').innerHTML=name;
+  const H=$('#hits'),Pw=$('#power');
+  if(H.textContent!==fmt(h)){H.textContent=fmt(h);bump(H)}
+  const ps=fx(+p.toFixed(2));if(Pw.textContent!==ps){Pw.textContent=ps;bump(Pw)}
+}
+function bump(el){el.classList.add('bump');setTimeout(()=>el.classList.remove('bump'),120)}
+function popEvt(e){
+  const el=e.el==='stage'?$('#callout'):q(e.el);if(!el)return;
+  el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
+  const r=el.getBoundingClientRect();
+  const parts=[];if(e.h)parts.push(['h',`+${e.h} Hits`]);if(e.p)parts.push(['p',`+${e.p} Power`]);if(e.x)parts.push(['p',`×${e.x} Power`]);if(e.m)parts.push(['m',`+$${e.m}`]);if(e.t)parts.push(['n',e.t]);
+  parts.forEach(([c,t],j)=>{const d=document.createElement('div');d.className='pop '+c;d.textContent=t;d.style.left=(r.left+r.width/2)+'px';d.style.top=(r.top-4-j*28)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),950)});
+}
+function countUp(a,b){return new Promise(res=>{const el=$('#runs'),t0=performance.now(),D=650;
+  const f=t=>{const k=Math.min(1,(t-t0)/D);el.textContent=fmt(a+(b-a)*k);k<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)})}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',2200)}
+function modal(html){const m=$('#modal');m.innerHTML=`<div class="sheet">${html}</div>`;m.classList.add('on');m.querySelector('button')?.focus()}
+function closeModal(){$('#modal').classList.remove('on')}
+
+/* ---------- render ---------- */
+function render(){
+  if(!S){renderTitle();return}
+  renderBoard();renderTop();renderDetail();renderStage();renderBottom();
+}
+function renderTitle(){
+  $('#board').innerHTML=`<div class="brand slab">Diamond<span> Deal</span></div><div class="cellb"><small>Most series won</small><b>${best||'—'}</b></div><div class="btns"><button class="btn sm" data-a="help">How to play</button></div>`;
+  $('#top').innerHTML='';$('#bottom').innerHTML='';$('#detail').className='';
+  $('#stage').innerHTML=`<div class="title panel"><h1>Diamond<span> Deal</span></h1><p class="tg">A baseball card roguelike. Swing poker hands for runs, build a roster of oddball players, and win eight series to take the pennant.</p><button class="btn go" data-a="new">Play ball</button> <button class="btn" data-a="help">How to play</button></div>`;
+}
+function renderBoard(){
+  const playing=S.phase==='play';let name='Select up to 5 cards',h=0,p=0;
+  if(playing&&!S.busy){const sel=S.hand.filter(c=>S.sel.has(c.id));if(sel.length){const ev=evaluate(sel),b=baseOf(ev.type);name=`${HM[ev.type].n} <em>lv ${b.lv}</em>`;h=b.h;p=b.p}}
+  if(!playing)name=S.phase==='shop'?'Clubhouse Store':S.phase==='win'?'Ballgame!':S.phase==='over'?'Game over':'Next up';
+  const g=Math.min(S.game,2),boss=g===2,tgt=S.phase==='play'||S.phase==='win'||S.phase==='over'?S.target:targetFor(S.series,g);
+  $('#board').innerHTML=`<div class="brand slab">Diamond<span> Deal</span></div>
+  <div class="cellb opp ${boss?'boss':''}"><small>Series ${S.series} · ${boss?'Ace Pitcher':GAMES[g]}</small><b>${boss?S.boss.n:S.opp[g]}</b>${boss?`<p>${S.boss.d}</p>`:''}</div>
+  <div class="cellb tgt"><small>Runs to win</small><b>${fmt(tgt)}</b></div>
+  <div class="cellb runs"><small>Runs scored</small><b id="runs">${fmt(['play','over','win'].includes(S.phase)?S.runs:0)}</b></div>
+  <div class="cellb hp"><div id="hpName">${name}</div><div class="hpbox"><span id="hits" class="hits">${fmt(h)}</span><i>×</i><span id="power" class="pow">${fx(p)}</span></div><div class="hplab"><span>Hits</span><span>Power</span></div></div>
+  <div class="stats"><div class="cellb atb"><small>At-bats</small><b>${playing?S.atBats:'–'}</b></div><div class="cellb fl"><small>Fouls</small><b>${playing?S.fouls:'–'}</b></div><div class="cellb mon"><small>Money</small><b>$${S.money}</b></div><div class="cellb"><small>Series</small><b>${S.series}/8</b></div></div>
+  <div class="btns"><button class="btn sm" data-a="hands">Hands</button><button class="btn sm" data-a="deck">Deck</button><button class="btn sm" data-a="help">Help</button></div>`;
+}
+function renderTop(){
+  const r=S.roster.map((i,pi)=>playerCard(i.k,`data-k="p${pi}" data-a="fp" data-i="${pi}"`,S.focus&&S.focus.kind==='p'&&S.focus.i===pi?'on':'')).join('');
+  const emptyR=Array(Math.max(0,S.maxRoster-S.roster.length)).fill('<span class="empty"></span>').join('');
+  const c=S.cons.map((x,ci)=>itemCard(x,`data-a="fc" data-i="${ci}"`,S.focus&&S.focus.kind==='c'&&S.focus.i===ci?'on':'')).join('');
+  const emptyC=Array(Math.max(0,S.maxCons-S.cons.length)).fill('<span class="empty"></span>').join('');
+  $('#top').innerHTML=`<div class="shelf" id="rosterShelf"><h3>Roster ${S.roster.length}/${S.maxRoster} · scores left to right</h3><div class="row">${r}${emptyR}</div></div>
+   <div class="shelf" id="consShelf"><h3>Cards ${S.cons.length}/${S.maxCons}</h3><div class="row">${c}${emptyC}</div></div>`;
+}
+function renderDetail(){
+  const D=$('#detail'),f=S.focus;
+  if(!f){D.className='';D.innerHTML='';return}
+  if(f.kind==='p'){const i=S.roster[f.i];if(!i){S.focus=null;return renderDetail()}const d=PM[i.k];
+    D.innerHTML=`<div class="dt"><div><b>${d.n}</b><div class="rar">${RAR[d.r]} player</div></div><p>${itemDesc({t:'player',k:i.k},i)}</p>
+    <button class="btn sm" data-a="mv" data-d="-1" aria-label="Move left" ${f.i?'':'disabled'}>◀</button><button class="btn sm" data-a="mv" data-d="1" aria-label="Move right" ${f.i<S.roster.length-1?'':'disabled'}>▶</button>
+    <button class="btn sm red" data-a="sellp">Sell $${Math.max(1,Math.floor(d.c/2))}</button><button class="btn sm" data-a="unfocus">Close</button></div>`}
+  else{const c=S.cons[f.i];if(!c){S.focus=null;return renderDetail()}
+    D.innerHTML=`<div class="dt"><div><b>${itemName(c)}</b><div class="rar">${c.t==='camp'?'Training Camp':'Coaching Tip'}</div></div><p>${itemDesc(c)}</p>
+    <button class="btn sm go" data-a="use">Use</button><button class="btn sm red" data-a="sellc">Sell $1</button><button class="btn sm" data-a="unfocus">Close</button></div>`}
+  D.className='on';
+}
+function renderStage(){
+  const st=$('#stage');
+  if(S.phase==='play'){st.innerHTML=`<div class="callout slab" id="callout"></div><div class="playrow">${S.stage.map(c=>cardHTML(c)).join('')}</div>`;return}
+  if(S.phase==='matchup'){
+    const tk=[0,1,2].map(g=>{const boss=g===2,state=g<S.game?(S.skipped[g]?'Rained out':'Won'):g===S.game?'':'Upcoming';
+      const rw=[3,4,5][g];
+      return `<div class="ticket ${boss?'boss':''} ${g<S.game?'done':g>S.game?'later':''}"><small>${boss?'Ace Pitcher':GAMES[g]}</small><b>${boss?S.boss.n:S.opp[g]}</b>${boss?`<small>${S.boss.d}</small>`:''}<span class="t">${fmt(targetFor(S.series,g))}</span><small>runs to win</small><span class="rw">Reward $${rw}</span>
+      ${g===S.game?`<button class="btn go" data-a="start">Play ball</button>${boss?'':`<button class="btn sm" data-a="skip">Rainout: skip for a Training Camp</button>`}`:`<small><b style="font-size:16px">${state}</b></small>`}</div>`}).join('');
+    st.innerHTML=`<div class="panel"><h2>Series ${S.series}${S.series>8?' (bonus)':''}</h2><p>Win all three games to take the series. The ace pitcher at the end changes the rules.</p><div class="tickets">${tk}</div></div>`;return}
+  if(S.phase==='win'){
+    const total=S.reward.reduce((a,l)=>a+l[1],0);
+    st.innerHTML=`<div class="panel" style="max-width:480px"><h2>You beat ${oppName()}!</h2><p>${fmt(S.runs)} runs against a target of ${fmt(S.target)}.</p>${S.reward.map(l=>`<div class="sumrow"><span>${l[0]}</span><b>$${l[1]}</b></div>`).join('')}<p></p><button class="btn gold" data-a="cash">Cash out $${total}</button></div>`;return}
+  if(S.phase==='shop'){
+    const items=S.shop.map((it,i)=>`<div class="item ${it.sold?'sold':''}">${itemCard(it,`data-a="info" data-s="${i}"`)}<b>${itemName(it)}</b><p>${itemDesc(it)}</p><span class="price">$${costOf(it)}</span><button class="btn sm go" data-a="buy" data-i="${i}" ${it.sold?'disabled':''}>${it.sold?'Sold':'Buy'}</button></div>`).join('');
+    const packs=S.packs.map((p,i)=>`<div class="item ${p.sold?'sold':''}">${itemCard({t:'pack',k:p.k})}<b>${PACKS[p.k].n}</b><p>${PACKS[p.k].d}</p><span class="price">$${price(PACKS[p.k].c)}</span><button class="btn sm go" data-a="pack" data-i="${i}" ${p.sold?'disabled':''}>${p.sold?'Opened':'Open'}</button></div>`).join('');
+    const up=S.upOffer?`<div class="item ${S.upSold?'sold':''}">${itemCard({t:'up',k:S.upOffer})}<b>${UM[S.upOffer].n}</b><p>${UM[S.upOffer].d}</p><span class="price">$${price(10)}</span><button class="btn sm go" data-a="up" ${S.upSold?'disabled':''}>${S.upSold?'Built':'Build'}</button></div>`:'';
+    st.innerHTML=`<div class="panel"><h2>Clubhouse Store</h2><p>Sign players, buy cards, then head to the next game. Tap a roster player to sell or reorder.</p>
+      <div class="shopgrid">${items}</div><div class="ctrls" style="justify-content:flex-start;padding:10px 0 0"><button class="btn" data-a="reroll">New faces $${S.reroll}</button><button class="btn red" data-a="next">Next game ▶</button></div>
+      <div class="sect">Packs and this series' stadium upgrade</div><div class="shopgrid">${packs}${up}</div></div>`;return}
+  if(S.phase==='over'){
+    st.innerHTML=`<div class="panel" style="max-width:520px"><h2>Season over</h2><p>${oppName()} held you to ${fmt(S.runs)} of ${fmt(S.target)} runs in Series ${S.series}.</p><p>Most series won in a season: ${best}.</p><p></p><button class="btn go" data-a="new">New season</button></div>`;return}
+  if(S.phase==='champ'){
+    st.innerHTML=`<div class="panel" style="max-width:560px"><h2>Pennant winners!</h2><p>You won all eight series. The parade is tomorrow.</p><p></p><button class="btn gold" data-a="endless">Keep playing (bonus series)</button> <button class="btn go" data-a="new">New season</button></div>`;return}
+}
+function renderBottom(){
+  const b=$('#bottom');
+  if(S.phase!=='play'){b.innerHTML='';return}
+  const n=S.sel.size,zone=isBoss('zone');
+  b.innerHTML=`<div id="hand" style="--n:${S.hand.length}">${S.hand.map(c=>cardHTML(c,S.sel.has(c.id)?'sel':'')).join('')}</div>
+  <div class="ctrls"><button class="btn go" data-a="swing" ${S.busy||!n||(zone&&n!==5)?'disabled':''}>Swing${n?` (${n})`:''}</button>
+  <button class="btn sm" data-a="sort">Sort by ${S.sort==='rank'?'suit':'rank'}</button>
+  <button class="btn red" data-a="foul" ${S.busy||!n||!S.fouls?'disabled':''}>Foul off</button></div>`;
+}
+
+/* ---------- modals ---------- */
+function handsModal(){
+  modal(`<h2>Hand levels</h2><table><thead><tr><th>Hand</th><th>What it is</th><th>Lv</th><th class="n">Hits</th><th class="n">Power</th><th class="n">Swung</th></tr></thead><tbody>${HANDS.map(h=>{const b=baseOf(h.k);return `<tr><td>${h.n}</td><td>${h.d}</td><td>${b.lv}</td><td class="n">${b.h}</td><td class="n">${b.p}</td><td class="n">${S?S.played[h.k]:0}</td></tr>`}).join('')}</tbody></table><p></p><button class="btn" data-a="close">Close</button>`);
+}
+function deckModal(){
+  const inDraw=new Set(S.draw.map(c=>c.id)),playing=S.phase==='play';
+  const rows=SUITS.map((s,si)=>`<div class="deckgrid">${S.deck.filter(c=>c.suit===si).sort((a,b)=>b.rank-a.rank).map(c=>cardHTML(c,playing&&!inDraw.has(c.id)?'dim':'')).join('')}</div>`).join('');
+  modal(`<h2>Your deck (${S.deck.length} cards)</h2><p>${playing?`${S.draw.length} left to draw. Faded cards are already out of the deck this game.`:'Every card you own.'}</p>${rows}<button class="btn" data-a="close">Close</button>`);
+}
+function helpModal(){
+  modal(`<h2>How to play</h2>
+  <p>Each game you get <b>at-bats</b> and <b>fouls</b>. Pick up to 5 cards from your hand and <b>Swing</b>. The best baseball hand in those cards sets your base <b style="color:#7cb8f0">Hits</b> and <b style="color:#ff8a7a">Power</b>. Every card that counts adds its value to Hits (number cards face value, J/Q/K 10, A 11). Then your players chip in. <b>Runs = Hits × Power.</b> Reach the target before you run out of at-bats.</p>
+  <p><b>Foul off</b> throws away up to 5 selected cards and draws new ones, without using an at-bat.</p>
+  <p>A <b>series</b> is three games: an exhibition, a rivalry and an <b>ace pitcher</b> who bends the rules. Win 8 series to take the pennant. Before the first two games you can call a rainout to skip it and get a free Training Camp.</p>
+  <p><b>Money:</b> each win pays $3–$5, plus $1 per spare at-bat and $1 interest for every $5 you hold (max $5).</p>
+  <p><b>The store:</b> <b>Players</b> (5 roster spots) give bonuses; they score left to right, so put +Power players before ×Power ones. <b>Training Camps</b> level up a hand. <b>Coaching Tips</b> change cards in your hand: select cards during a game, then use the tip. <b>Packs</b> offer a choice. One <b>stadium upgrade</b> each series is permanent.</p>
+  <p>Suits are Balls, Bats, Plates and Caps.</p>
+  <table><thead><tr><th>Hand</th><th>Poker name</th><th class="n">Hits × Power</th></tr></thead><tbody>${HANDS.map(h=>`<tr><td>${h.n}</td><td>${h.d}</td><td class="n">${h.h} × ${h.p}</td></tr>`).join('')}</tbody></table><p></p><button class="btn" data-a="close">Got it</button>`);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const card=e.target.closest('#hand .card');
+  if(card&&S&&S.phase==='play'&&!S.busy){const id=+card.dataset.id;if(S.sel.has(id))S.sel.delete(id);else if(S.sel.size<5)S.sel.add(id);renderBoard();renderBottom();return}
+  const btn=e.target.closest('[data-a]');if(!btn)return;
+  const a=btn.dataset.a,i=+btn.dataset.i;
+  if(S&&S.busy&&!['help','hands','deck','close'].includes(a))return;
+  ({
+    new:()=>{closeModal();newRun()},help:helpModal,hands:handsModal,deck:()=>S&&deckModal(),close:closeModal,
+    start:startGame,skip:skipGame,swing,foul,
+    sort:()=>{S.sort=S.sort==='rank'?'suit':'rank';sortHand();renderBottom()},
+    fp:()=>{S.focus=S.focus&&S.focus.kind==='p'&&S.focus.i===i?null:{kind:'p',i};renderTop();renderDetail()},
+    fc:()=>{S.focus=S.focus&&S.focus.kind==='c'&&S.focus.i===i?null:{kind:'c',i};renderTop();renderDetail()},
+    unfocus:()=>{S.focus=null;renderTop();renderDetail()},
+    mv:()=>move(S.focus.i,+btn.dataset.d),sellp:()=>sell('p',S.focus.i),sellc:()=>sell('c',S.focus.i),use:()=>useCons(S.focus.i),
+    cash:cashOut,buy:()=>buy(i),pack:()=>openPack(i),up:buyUp,reroll,next:nextGame,
+    pick:()=>{const o=S.packOpts[i];if(o&&roomFor(o.t)){gain(o);closeModal();render()}},
+    endless:()=>{S.endless=true;S.series=9;newSeries();S.game=0;S.phase='matchup';render()},
+    info:()=>{},
+  }[a]||(()=>{}))();
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeModal();
+  if(!S||S.phase!=='play'||$('#modal').classList.contains('on'))return;
+  if(e.key==='Enter'&&!e.target.closest('button'))swing();
+});
+render();
+}
+</script>
+</body>
+</html>
