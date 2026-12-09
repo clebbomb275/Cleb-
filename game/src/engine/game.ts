@@ -198,7 +198,7 @@ export function playCard(g: GameState, cardId: string, auto = false): PlayLog | 
   // fatigue
   const pd = P(g, pitcher), isStarter = pitcher === fs.starter;
   const fm = ub ? 1 : isStarter ? g.mods.user.starterFatigue ?? 1 : g.mods.user.relieverFatigue ?? 1;
-  fs.fatigue[pitcher] = Math.min(1.5, (fs.fatigue[pitcher] ?? 0) + Math.max(0, (1 + (pc.stamina ?? 0)) / (pd.pitches!.stamina * 3) * fm));
+  fs.fatigue[pitcher] = Math.min(1.5, (fs.fatigue[pitcher] ?? 0) + Math.max(0, (1 + (pc.stamina ?? 0)) / (pd.pitches!.stamina * 4.5) * fm));
   // box score
   const bb = box(g, batter), pb = box(g, pitcher);
   const o = outcome ?? (res.note === 'BUNT_HIT' ? '1B' : 'GB');
@@ -254,8 +254,8 @@ export function pinchHit(g: GameState, benchId: string): boolean {
   return true;
 }
 
-/** Bases empty, before the 7th, and either a 3+ run margin or two outs: safe to auto-play the basic card. */
+/** Bases empty, before the 7th, and either a 3+ run margin or at least one out: safe to auto-play the basic card. */
 export function isLowStakes(g: GameState): boolean {
-  return g.bases.every(b => !b) && g.inning < 7 && (Math.abs(g.score.home - g.score.away) >= 3 || g.outs === 2);
+  return g.bases.every(b => !b) && g.inning < 7 && (Math.abs(g.score.home - g.score.away) >= 3 || g.outs >= 1);
 }
 export function autoPlay(g: GameState): PlayLog | null { return playCard(g, userBatting(g) ? 'swing' : 'fastball', true); }

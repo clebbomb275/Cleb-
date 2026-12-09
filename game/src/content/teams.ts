@@ -50,7 +50,7 @@ const clamp = (v: number) => Math.max(1, Math.min(10, Math.round(v)));
 /** Opponent rosters are generated per run from the club's tier and style. */
 export function makeOpponent(def: OpponentDef, rng: Rng, prefix: string): { team: TeamDef; players: Record<string, PlayerDef> } {
   const players: Record<string, PlayerDef> = {};
-  const b = 3.4 + .8 * def.tier, j = () => rng.int(3) - 1;
+  const b = 3.9 + .75 * def.tier, j = () => rng.int(3) - 1;
   const st = def.style, used = new Set<string>();
   const name = (kind: string) => { let n = ''; do { n = rng.pick(FIRST) + ' ' + rng.pick(rng.chance(.6) ? LAST[kind] : LAST.plain); } while (used.has(n)); used.add(n); return n; };
   const hitter = (pos: Pos, i: number) => {
