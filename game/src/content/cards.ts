@@ -8,7 +8,8 @@ const base: Record<string, C> = {
   power: { name: 'Power Swing', side: 'off', risk: 'risky', mult: { K: 1.35, FB: 1.15, '1B': .8, '2B': 1.3, HR: 2.0 }, text: 'Sell out for the long ball. More homers, more strikeouts.' },
   take: { name: 'Work the Count', side: 'off', risk: 'safe', mult: { BB: 2.2, K: 1.2, '1B': .7, '2B': .7, HR: .6 }, text: 'Make him throw strikes. Way more walks.' },
   bunt: { name: 'Sacrifice Bunt', side: 'off', risk: 'safe', tactic: 'bunt', mult: {}, text: 'Give up an out to move every runner up a base.' },
-  steal: { name: 'Steal', side: 'off', risk: 'risky', tactic: 'steal', stealBonus: .15, mult: {}, text: 'Send the lead runner. Does not use up the at-bat.' },
+  steal_basic: { name: 'Steal', side: 'off', risk: 'risky', tactic: 'steal', basic: true, mult: {}, text: 'Send the lead runner. Always available when a base is open ahead of him.' },
+  steal: { name: 'Steal Sign', side: 'off', risk: 'risky', tactic: 'steal', stealBonus: .15, mult: {}, text: 'Send the lead runner. Does not use up the at-bat.' },
   ibb: { name: 'Intentional Walk', side: 'def', risk: 'safe', tactic: 'ibb', mult: {}, text: 'Put this hitter on first and face the next one.' },
   // ---- offense, signature
   slap: { name: 'Slap Hit', side: 'off', risk: 'safe', mult: { '1B': 1.6, K: .5, HR: .15, '2B': .7, GB: 1.25 }, text: 'Chop it through the infield. Singles galore.' },

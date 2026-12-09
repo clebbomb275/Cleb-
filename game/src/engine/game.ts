@@ -10,7 +10,7 @@ export interface Side extends SideInit { order: number; removed: string[]; fatig
 export interface PlayLog {
   inning: number; half: 'top' | 'bottom'; batter: string; pitcher: string; userBatting: boolean;
   cardId: string; aiCardId?: string; pitch?: Pitch; outcome?: Outcome; note?: string;
-  runs: string[]; rbi: number; before: { home: number; away: number }; text: string; auto?: boolean; outsAfter: number;
+  runs: string[]; rbi: number; before: { home: number; away: number }; text: string; auto?: boolean; outsAfter: number; basesBefore: Bases; basesAfter: Bases;
 }
 export interface BoxLine { ab: number; h: number; hr: number; xbh: number; rbi: number; bb: number; k: number; outs: number; ra: number; sb: number }
 export interface GameState {
@@ -177,7 +177,7 @@ export function playCard(g: GameState, cardId: string, auto = false): PlayLog | 
     const ok = r.chance(stealChance(g, cardId));
     const st = steal(g.bases, g.outs, t, 0, 5, -2, { chance: () => ok });
     if (ok) box(g, runner).sb++;
-    const log: PlayLog = { inning: g.inning, half: g.half, batter: runner, pitcher, userBatting: ub, cardId, runs: [], rbi: 0, before, text: `${lastName(P(g, runner).name)} ${ok ? 'steals ' + (t === 1 ? 'second' : 'third') + '!' : 'is caught stealing'}`, note: ok ? 'SB' : 'CS', outsAfter: st.outs };
+    const log: PlayLog = { inning: g.inning, half: g.half, batter: runner, pitcher, userBatting: ub, cardId, runs: [], rbi: 0, before, text: `${lastName(P(g, runner).name)} ${ok ? 'steals ' + (t === 1 ? 'second' : 'third') + '!' : 'is caught stealing'}`, note: ok ? 'SB' : 'CS', outsAfter: st.outs, basesBefore: [...g.bases] as Bases, basesAfter: st.bases };
     g.bases = st.bases; g.outs = st.outs; g.log.push(log); save(g, r);
     if (g.outs >= 3) endHalf(g);
     return log;
@@ -208,12 +208,13 @@ export function playCard(g: GameState, cardId: string, auto = false): PlayLog | 
   if (o === 'K') { bb.k++; pb.k++; }
   bb.rbi += res.rbi; pb.outs += res.outs - g.outs; pb.ra += res.runs.length;
 
+  const basesBefore = [...g.bases] as Bases;
   g.bases = res.bases; g.outs = res.outs;
   g.score[battingKey(g)] += res.runs.length;
   bs.order = (bs.order + 1) % 9;
   const verb = TEXT[res.note && res.note !== 'SF' && res.note !== 'FC' ? res.note : o] ?? o;
   const runTxt = res.runs.length ? ` ${res.runs.length} run${res.runs.length > 1 ? 's' : ''} score${res.runs.length > 1 ? '' : 's'}.` : '';
-  const log: PlayLog = { inning: g.inning, half: g.half, batter, pitcher, userBatting: ub, cardId, aiCardId, pitch, outcome, note: res.note, runs: res.runs, rbi: res.rbi, before, text: `${lastName(P(g, batter).name)} ${res.note === 'SF' ? TEXT.SF : res.note === 'FC' ? TEXT.FC : verb}.${runTxt}`, auto, outsAfter: g.outs };
+  const log: PlayLog = { inning: g.inning, half: g.half, batter, pitcher, userBatting: ub, cardId, aiCardId, pitch, outcome, note: res.note, runs: res.runs, rbi: res.rbi, before, text: `${lastName(P(g, batter).name)} ${res.note === 'SF' ? TEXT.SF : res.note === 'FC' ? TEXT.FC : verb}.${runTxt}`, auto, outsAfter: g.outs, basesBefore, basesAfter: res.bases };
   g.log.push(log);
   save(g, r);
 
