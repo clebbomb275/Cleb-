@@ -35,7 +35,6 @@ const run = async (vp, tag, shots) => {
   await click('[data-act=afterResults]');
   const office = await pg.locator('h2:has-text("Front office")').count();
   if (shots && office) await pg.screenshot({ path: `${OUT}/${tag}-office.png`, fullPage: true });
-  const dump = await pg.evaluate(() => { const r = JSON.parse(localStorage.getItem("dd-run") || "{}"); return Object.values(r.players || {}).filter(p => p.levelUps).map(p => [p.id, p.xp, p.level, p.levelUps]); }); console.error(tag, JSON.stringify(dump));
   const overflow = await pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   await b.close();
   return { tag, steps: n, office: !!office, overflow, errs };
