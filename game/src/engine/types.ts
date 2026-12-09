@@ -10,11 +10,16 @@ export const FIELD_POS: Pos[] = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 
 export interface HitterStats { contact: number; power: number; speed: number; eye: number; glove: number }
 export interface PitcherStats { stuff: number; control: number; stamina: number }
 
+/** Regulation length of a game. */
+export const INNINGS = 5;
+
 export interface PlayerDef {
   id: string; name: string; pos: Pos;
   bats?: HitterStats; pitches?: PitcherStats; mix?: Record<Pitch, number>;
   salary: number; rarity: 0 | 1 | 2;
   injuryRisk: number; streaky: number; backstory: string; cards: string[];
+  /** Emergency call-up from the minors: plays only while a regular is hurt. */
+  callup?: boolean;
 }
 
 export type Risk = 'safe' | 'normal' | 'risky';

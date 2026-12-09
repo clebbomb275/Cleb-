@@ -1,24 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import { testGame } from './helpers';
-import { playCard, previewOdds, pitchingChange, pinchHit, userBatting, side, isLowStakes } from '../src/engine/game';
+import { INNINGS, playCard, previewOdds, pitchingChange, pinchHit, userBatting, side, isLowStakes } from '../src/engine/game';
 import { card } from '../src/content/cards';
 
 const basic = (g: any) => (userBatting(g) ? 'swing' : 'fastball');
 const finish = (g: any) => { let n = 0; while (!g.over && n++ < 3000) playCard(g, basic(g)); return g; };
 
 describe('game flow', () => {
-  it('a game always finishes after at least 9 innings', () => {
-    for (let s = 1; s <= 30; s++) { const g = finish(testGame(s)); expect(g.over).toBe(true); expect(g.inning).toBeGreaterThanOrEqual(9); expect(g.winner).toBeTruthy(); expect(g.score.home).not.toBe(g.score.away); }
+  it('a game always finishes after at least INNINGS innings', () => {
+    for (let s = 1; s <= 30; s++) { const g = finish(testGame(s)); expect(g.over).toBe(true); expect(g.inning).toBeGreaterThanOrEqual(INNINGS); expect(g.winner).toBeTruthy(); expect(g.score.home).not.toBe(g.score.away); }
   });
   it('extra innings happen on a tie and end with a winner', () => {
     let found = 0;
-    for (let s = 1; s <= 300 && found < 3; s++) { const g = finish(testGame(s)); if (g.inning >= 10) { found++; expect(g.score.home).not.toBe(g.score.away); } }
+    for (let s = 1; s <= 300 && found < 3; s++) { const g = finish(testGame(s)); if (g.inning > INNINGS) { found++; expect(g.score.home).not.toBe(g.score.away); } }
     expect(found).toBeGreaterThan(0);
   });
-  it('home team never bats in the 9th+ while already ahead, and walk-offs end the game', () => {
+  it('home team never bats in the last inning while already ahead, and walk-offs end the game', () => {
     for (let s = 1; s <= 60; s++) {
       const g = finish(testGame(s));
-      for (const e of g.log) if (e.half === 'bottom' && e.inning >= 9) expect(e.before.home).toBeLessThanOrEqual(e.before.away);
+      for (const e of g.log) if (e.half === 'bottom' && e.inning >= INNINGS) expect(e.before.home).toBeLessThanOrEqual(e.before.away);
       const last = g.log[g.log.length - 1];
       if (g.winner === 'home' && last.half === 'bottom') expect(last.before.home).toBeLessThanOrEqual(last.before.away);
     }

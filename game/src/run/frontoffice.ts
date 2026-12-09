@@ -2,7 +2,7 @@ import { Rng } from '../engine/rng';
 import { CARDS } from '../content/cards';
 import { POWERUPS } from '../content/powerups';
 import { PLAYERS } from '../content/players';
-import { addPlayer, releasePlayer, rosterIds, buildDeck, offerFreeAgents, teamMods, def, type RunState } from './run';
+import { addPlayer, releasePlayer, coverFor, rosterIds, buildDeck, offerFreeAgents, teamMods, def, type RunState } from './run';
 import type { HitterStats, PitcherStats } from '../engine/types';
 
 export interface CoachOffer { kind: 'remove-card' | 'teach-card' | 'scouting'; cost: number; cardId?: string }
@@ -28,10 +28,10 @@ export function openOffice(r: RunState): Office {
   if (g2.chance(.6)) {
     const give = g2.pick(rosterIds(r));
     const kind = def(give).bats ? 'h' : 'p';
-    const cands = Object.keys(PLAYERS).filter(k => !rosterIds(r).includes(k) && !freeAgents.includes(k) && (kind === 'h' ? !!PLAYERS[k].bats : !!PLAYERS[k].pitches) && PLAYERS[k].salary > def(give).salary);
+    const cands = Object.keys(PLAYERS).filter(k => !rosterIds(r).includes(k) && !freeAgents.includes(k) && !PLAYERS[k].callup && (kind === 'h' ? !!PLAYERS[k].bats : !!PLAYERS[k].pitches) && PLAYERS[k].salary > def(give).salary);
     if (cands.length) { const get = g2.pick(cands); trade = { give, get, cash: -Math.max(1, Math.round((PLAYERS[get].salary - def(give).salary) / 3)) }; }
   }
-  const pick = r.extraPicks > 0 ? offerFreeAgents(r, 3) : null;
+  const pick = r.extraPicks > 0 ? offerFreeAgents(r, 3, [...freeAgents, ...(trade ? [trade.get] : [])]) : null;
   r.rng = g2.state();
   return (r.office = { freeAgents, powerups, coaching, trade, pick, rerolls: 0 });
 }
@@ -61,7 +61,14 @@ export function sign(r: RunState, o: Office, id: string, cutId?: string): Res {
 export function cut(r: RunState, id: string): Res {
   if (!rosterIds(r).includes(id)) return no('Not on roster');
   const L = r.roster;
-  if (L.lineup.includes(id) && !L.bench.some(b => def(b).bats)) return no('You need a bench player to fill his lineup spot');
+  if (L.lineup.includes(id) || L.bench.includes(id)) {
+    const pos = L.lineup.includes(id) ? (r.players[id]?.pos ?? def(id).pos) : def(id).pos;
+    const covered = L.lineup.includes(id) ? !!coverFor(r, id)
+      : pos === 'DH' || [...L.lineup, ...L.bench].some(o => o !== id && (r.players[o]?.pos ?? def(o).pos) === pos);
+    if (!covered) return no(`Nobody else on your team plays ${pos}. Sign another ${pos} before you cut him.`);
+    releasePlayer(r, id, L.lineup.includes(id) ? coverFor(r, id)! : undefined);
+    return OK;
+  }
   if (L.rotation.includes(id)) return no('Your rotation needs two starters; sign a replacement instead');
   if (L.bullpen.includes(id) && L.bullpen.length <= 1) return no('Keep at least one reliever');
   releasePlayer(r, id);

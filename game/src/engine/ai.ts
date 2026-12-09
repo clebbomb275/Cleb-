@@ -1,3 +1,4 @@
+import { INNINGS } from './types';
 import type { CardDef, PlayerDef, Pitch, Style } from './types';
 import { PITCHES } from './types';
 import { card } from '../content/cards';
@@ -34,7 +35,7 @@ export function aiPitchDist(pitcher: PlayerDef, s: Situation): PitchOption[] {
 export function aiSwingDist(b: PlayerDef, s: Situation): SwingOption[] {
   const st = b.bats!;
   const o: Record<string, number> = { swing: 2 };
-  const lateClose = s.inning >= 7 && Math.abs(s.lead) <= 1;
+  const lateClose = s.inning >= INNINGS - 1 && Math.abs(s.lead) <= 1;
   o.power = (st.power >= 7 ? 1.6 : .5) * (s.outs <= 1 ? 1 : .7) * (s.style === 'power' ? 1.5 : 1);
   o.contact = (s.risp && s.outs < 2 ? 1.6 : .6) * (s.style === 'contact' ? 1.5 : 1) * (st.contact >= 7 ? 1.3 : 1);
   o.take = st.eye >= 7 ? .8 : .3;

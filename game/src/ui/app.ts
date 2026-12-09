@@ -1,4 +1,4 @@
-import { newRun, draftPick, rosterIds, def, effective, canSkip, skipGame, startGame, seriesName, opponentFor, buildDeck, SERIES, type RunState } from '../run/run';
+import { newRun, draftPick, rosterIds, def, effective, canSkip, skipGame, startGame, seriesName, opponentFor, buildDeck, callupsToday, resumeScreen, SERIES, type RunState } from '../run/run';
 import { openOffice, sign, payroll, buyPowerUp, buyCoaching, acceptTrade, cut, resolveLevelUp, leaveOffice, rerollFreeAgents, type Office } from '../run/frontoffice';
 import { saveRun, loadRun, loadMeta, saveMeta, clearRun, claimTitle, type Meta } from '../run/save';
 import { START_TEAMS, ARCHETYPES } from '../content/teams';
@@ -71,9 +71,11 @@ function record(r: RunState) {
 }
 const STYLE: Record<string, string> = { power: 'Power club: lots of homers and strikeouts', speed: 'Speed club: slap hitters and bunts', ace: 'Pitching club: tough arms', contact: 'Contact club: hard to strike out', balanced: 'Balanced club' };
 function pregame() {
-  const r = S.run!, o = opponentFor(r), L = r.roster;
+  const r = S.run!, drawn = !!r.opp, o = opponentFor(r), L = r.roster;
+  if (!drawn) save();
   const starter = L.rotation[r.nextStarter] ?? L.rotation[0];
   return `<div class="panel"><p class="sub">${record(r)}</p><h2>Next: ${o.team.name}</h2><p>${STYLE[o.team.style]}. Strength ${'★'.repeat(o.def.tier)}${'☆'.repeat(4 - o.def.tier)}</p></div>
+  ${injuryPanel(r)}
   <div class="panel"><h3>Batting order</h3><p class="sub">Tap two players to swap them. Tap a bench player, then a starter, to swap him in.</p>
   <div class="lineup">${L.lineup.map((id, i) => lrow(id, i + 1 + '')).join('')}</div>
   <h3>Bench</h3><div class="lineup">${L.bench.map(id => lrow(id, '–')).join('') || '<p class="sub">Empty. Sign players in the Front Office.</p>'}</div>
@@ -81,6 +83,16 @@ function pregame() {
   <button class="btn red wide" data-act="playBall">Play ball</button>
   ${canSkip(r) ? `<button class="btn plain wide" data-act="skipMenu">Skip this game (you've clinched)</button>` : ''}
   <button class="btn plain wide" data-act="title">Save and quit</button>`;
+}
+function injuryPanel(r: RunState) {
+  const fill = callupsToday(r), hurt = rosterIds(r).filter(id => r.players[id]?.injured && (r.roster.lineup.includes(id) || id === (r.roster.rotation[r.nextStarter] ?? r.roster.rotation[0])));
+  if (!hurt.length) return '';
+  const line = (id: string) => {
+    const sub = fill[id], games = r.players[id].injured;
+    const who = sub ? (PLAYERS[sub].callup ? `${PLAYERS[sub].name} gets called up from the minors to fill in` : `${PLAYERS[sub].name} fills in`) : 'Swap in a bench player below, or he plays hurt';
+    return `<p><b>${PLAYERS[id].name}</b> is hurt (out ${games} more game${games > 1 ? 's' : ''}). ${who}.</p>`;
+  };
+  return `<div class="panel"><h3>Injury report</h3>${hurt.map(line).join('')}<p class="sub">Call-ups are free and play only until your regular is healthy.</p></div>`;
 }
 function lrow(id: string, n: string, noTap = false) {
   const r = S.run!, d = effective(r, id), inst = r.players[id];
@@ -132,12 +144,11 @@ export function render() {
   if (S.screen === 'game') mountGame();
 }
 
-function screenFor(r: RunState): Screen { return r.phase === 'draft' ? 'draft' : r.phase === 'game' ? 'game' : r.phase === 'office' ? 'office' : r.phase === 'pregame' ? 'pregame' : 'end'; }
 const res = (x: { ok: boolean; reason?: string }) => { if (!x.ok) toast(x.reason ?? 'Not allowed'); return x.ok; };
 
 const ACTIONS: Record<string, (arg: string, el: HTMLElement) => void> = {
   title: () => go('title'), teams: () => go('teams'), help: () => go('help'),
-  continue: () => { S.run = loadRun(); if (S.run) go(screenFor(S.run)); },
+  continue: () => { S.run = loadRun(); if (S.run) go(resumeScreen(S.run)); },
   pickTeam: id => { clearRun(); S.run = newRun(id, (Date.now() ^ (Math.random() * 1e9)) >>> 0); save(); go('draft'); },
   draft: a => {
     const r = S.run!, d = r.draft!, [i, rep] = a.split('|'), id = d.offers[d.round][+i];

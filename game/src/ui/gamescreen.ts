@@ -85,6 +85,7 @@ async function doPlay(cardId: string, auto = false) {
   G.busy = true; clearTimeout(G.timer);
   const bat = colorOf(gm, battingKey(gm)), fld = colorOf(gm, fieldingKey(gm));
   const l = playCard(gm, cardId, auto);
+  save();
   if (!l) { G.busy = false; return; }
   document.querySelectorAll<HTMLButtonElement>('.btn,.gcard').forEach(b => (b.disabled = true));
   if (ctx) {

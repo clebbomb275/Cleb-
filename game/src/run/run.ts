@@ -1,7 +1,7 @@
 import { Rng } from '../engine/rng';
 import { newGame, type GameState } from '../engine/game';
 import { mergeMods, type HitterStats, type Mods, type OpponentDef, type PitcherStats, type PlayerDef, type Pos, type TeamDef } from '../engine/types';
-import { PLAYERS, FREE_AGENT_POOL } from '../content/players';
+import { PLAYERS, FREE_AGENT_POOL, CALLUPS, callupFor } from '../content/players';
 import { POWERUPS } from '../content/powerups';
 import { CARDS } from '../content/cards';
 import { START_TEAMS, OPPONENTS, ARCHETYPES, makeOpponent } from '../content/teams';
@@ -44,7 +44,7 @@ function offerPlayers(g: Rng, exclude: string[]): string[] {
   }
   return out;
 }
-export function offerFreeAgents(r: RunState, n: number): string[] { const g = R(r); const o = offerPlayers(g, rosterIds(r)); while (o.length < n) { const more = offerPlayers(g, [...rosterIds(r), ...o]); o.push(...more.slice(0, n - o.length)); if (!more.length) break; } done(r, g); return o.slice(0, n); }
+export function offerFreeAgents(r: RunState, n: number, exclude: string[] = []): string[] { const g = R(r); const o = offerPlayers(g, [...rosterIds(r), ...exclude]); while (o.length < n) { const more = offerPlayers(g, [...rosterIds(r), ...exclude, ...o]); o.push(...more.slice(0, n - o.length)); if (!more.length) break; } done(r, g); return o.slice(0, n); }
 
 export function newRun(teamId: string, seed: number): RunState {
   const t = START_TEAMS[teamId], g = new Rng(seed);
@@ -85,11 +85,21 @@ export function addPlayer(r: RunState, id: string, replaceId?: string): { ok: bo
   delete r.players[target!];
   return { ok: true };
 }
-export function releasePlayer(r: RunState, id: string) {
-  for (const k of ['lineup', 'bench', 'rotation', 'bullpen'] as const) { const i = r.roster[k].indexOf(id); if (i >= 0) r.roster[k].splice(i, 1); }
+/** A bench hitter who can take over `id`'s lineup spot: same position (anyone can DH). */
+export function coverFor(r: RunState, id: string): string | null {
+  const pos = playPos(r, id);
+  return r.roster.bench.find(b => b !== id && def(b).bats && (pos === 'DH' || def(b).pos === pos)) ?? null;
+}
+/** Release a player. A released starter's spot goes to `subId` (or the first bench hitter), who takes over his position. */
+export function releasePlayer(r: RunState, id: string, subId?: string) {
+  const L = r.roster, slot = L.lineup.indexOf(id), pos = slot >= 0 ? playPos(r, id) : undefined;
+  for (const k of ['lineup', 'bench', 'rotation', 'bullpen'] as const) { const i = L[k].indexOf(id); if (i >= 0) L[k].splice(i, 1); }
   delete r.players[id];
-  // keep 9 in the lineup: promote a bench hitter into the open spot
-  while (r.roster.lineup.length < 9 && r.roster.bench.length) r.roster.lineup.push(r.roster.bench.shift()!);
+  if (slot < 0) return;
+  const sub = subId && L.bench.includes(subId) ? subId : L.bench.find(b => def(b).bats);
+  if (!sub) return;
+  L.bench.splice(L.bench.indexOf(sub), 1); L.lineup.splice(slot, 0, sub);
+  if (r.players[sub]) r.players[sub].pos = pos;
 }
 
 export function draftPick(r: RunState, idx: number, replaceId?: string): { ok: boolean; reason?: string } {
@@ -124,26 +134,61 @@ export function effective(r: RunState, id: string, slotPos?: Pos): PlayerDef {
   return out;
 }
 
-/** Lineup for today: injured starters swap with a healthy bench hitter (persisted); otherwise play hurt. */
+const hurt = (r: RunState, id: string) => !!r.players[id]?.injured;
+/**
+ * Lineup for today. An injured starter swaps with a healthy bench hitter (preferring one who plays his
+ * position; the swap is kept). If nobody healthy is left, a minor-league call-up fills the spot for this
+ * game only. Same for the mound: a healthy starter, else a call-up spot starter.
+ */
 export function gameLineup(r: RunState) {
   const L = r.roster;
   for (let i = 0; i < L.lineup.length; i++) {
-    const id = L.lineup[i]; if (!r.players[id]?.injured) continue;
-    const j = L.bench.findIndex(b => def(b).bats && !r.players[b]?.injured);
+    const id = L.lineup[i]; if (!hurt(r, id)) continue;
+    const pos = playPos(r, id), ok = (b: string) => def(b).bats && !hurt(r, b);
+    let j = L.bench.findIndex(b => ok(b) && (pos === 'DH' || def(b).pos === pos));
+    if (j < 0) j = L.bench.findIndex(ok);
     if (j < 0) continue;
     const sub = L.bench[j];
-    r.players[sub].pos = playPos(r, id); L.lineup[i] = sub; L.bench[j] = id;
+    r.players[sub].pos = pos; L.lineup[i] = sub; L.bench[j] = id;
   }
   const players: Record<string, PlayerDef> = {};
   for (const id of rosterIds(r)) players[id] = effective(r, id);
-  const healthy = (ids: string[]) => ids.filter(id => !r.players[id]?.injured);
+  const lineup = L.lineup.map(id => {
+    if (!hurt(r, id)) { players[id] = { ...players[id], pos: playPos(r, id) }; return id; }
+    const pos = playPos(r, id), cu = callupFor(pos);
+    players[cu] = { ...CALLUPS[cu], pos };
+    return cu;
+  });
+  // two hurt players at the same position: give the second a different call-up, playing out of position
+  const seen = new Set<string>();
+  for (let i = 0; i < lineup.length; i++) {
+    if (!seen.has(lineup[i])) { seen.add(lineup[i]); continue; }
+    const pos = players[lineup[i]].pos, spare = Object.keys(CALLUPS).find(c => CALLUPS[c].bats && !seen.has(c) && !lineup.includes(c))!;
+    const d = CALLUPS[spare]; players[spare] = { ...d, pos, bats: { ...d.bats!, glove: Math.max(1, d.bats!.glove - 2) } };
+    lineup[i] = spare; seen.add(spare);
+  }
+  const healthy = (ids: string[]) => ids.filter(id => !hurt(r, id));
   let starter = L.rotation[r.nextStarter] ?? L.rotation[0];
-  if (r.players[starter]?.injured) starter = L.rotation.find(s => !r.players[s]?.injured) ?? starter;
+  if (hurt(r, starter)) starter = L.rotation.find(s => !hurt(r, s)) ?? 'cu_sp';
+  if (starter === 'cu_sp') players.cu_sp = CALLUPS.cu_sp;
   const bullpen = healthy(L.bullpen);
-  const spare = L.rotation.filter(s => s !== starter && !r.players[s]?.injured);
-  return { lineup: [...L.lineup], bench: healthy(L.bench), pitcher: starter, bullpen: bullpen.length ? bullpen : spare, players };
+  const spare = L.rotation.filter(s => s !== starter && !hurt(r, s));
+  return { lineup, bench: healthy(L.bench), pitcher: starter, bullpen: bullpen.length ? bullpen : spare, players };
+}
+/** Who fills in for each injured regular today (read-only preview for the pregame screen). */
+export function callupsToday(r: RunState): Record<string, string> {
+  const copy: RunState = JSON.parse(JSON.stringify(r)), L = gameLineup(copy), out: Record<string, string> = {};
+  copy.roster.lineup.forEach((id, i) => { if (L.lineup[i] !== id) out[id] = L.lineup[i]; });
+  const st = copy.roster.rotation[copy.nextStarter] ?? copy.roster.rotation[0];
+  if (L.pitcher !== st) out[st] = L.pitcher;
+  return out;
 }
 
+/** Which screen a saved run resumes on. Right after a game the office is not open yet: show the results again. */
+export function resumeScreen(r: RunState): 'draft' | 'game' | 'results' | 'office' | 'pregame' | 'end' {
+  if (r.phase === 'office') return !r.office && r.lastSummary ? 'results' : 'office';
+  return r.phase === 'draft' ? 'draft' : r.phase === 'game' ? 'game' : r.phase === 'pregame' ? 'pregame' : 'end';
+}
 export function seriesName(r: RunState) { return SERIES[r.playoffs.round].name; }
 export function opponentFor(r: RunState): Opp {
   if (r.opp) return r.opp;

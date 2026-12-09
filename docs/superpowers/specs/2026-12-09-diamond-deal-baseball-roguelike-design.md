@@ -6,7 +6,7 @@ Status: awaiting owner approval · 2026-12-09
 
 A roguelike deckbuilder where you manage a baseball club through a short season and playoffs. It replaces the earlier Diamond Deal prototype (`diamond-deal/index.html`, a poker-hand Balatro reskin) entirely; nothing of its poker engine survives. Visual ideas, the store/draft flow, and the "players as collectible cards" feel may be reused.
 
-**Why:** the owner wants a real baseball strategy game, not renamed poker. The focus is managing a 9-inning game well: choosing risk on every at-bat and pitch, handling the pitching staff, pinch-hitting late, and building a roster across a run. Big moments (a 3-run homer, a clutch RBI) must feel great, but they are the payoff of good managing, not random luck.
+**Why:** the owner wants a real baseball strategy game, not renamed poker. The focus is managing a game well (5 innings since v1.1, owner request): choosing risk on every at-bat and pitch, handling the pitching staff, pinch-hitting late, and building a roster across a run. Big moments (a 3-run homer, a clutch RBI) must feel great, but they are the payoff of good managing, not random luck.
 
 **Success looks like:** a game that is fun on a phone in short sessions, where a run (start → championship or elimination) takes 1–2 hours, each game takes ~6 minutes, and players feel their roster and in-game decisions decided the outcome.
 
@@ -62,6 +62,7 @@ Owner picked **#3**: the game is mostly menus and cards plus one animated field,
 - 9 starting hitters in a batting order; a **bench of 1–2** (pinch hitters, and where injured players sit to heal); pitching staff of **2 starters in rotation + 3 relievers** (proposed, accepted).
 - Every player has a position; playing out of position hurts defense.
 - The draft fills open spots; later signings force cuts.
+- **Cuts need cover (v1.1, owner):** a player can be cut only if someone else on the team plays his position (anyone can DH). A cut starter is replaced by that teammate.
 
 ### 5.3 Cards
 - **Players bring their own signature cards** into one shared deck; cutting a player removes them. E.g. a slugger brings *Moonshot*, a speedster *Steal Second*, a crafty lefty *Backdoor Slider*.
@@ -83,6 +84,7 @@ Owner picked **#3**: the game is mostly menus and cards plus one animated field,
 ### 5.5 Players, stats, luck
 - Hitters: **Contact, Power, Speed, Eye, Glove.** Pitchers: **Stuff, Control, Stamina.** Speed drives steals and extra bases; Glove turns some hits into outs on defense.
 - **Luck elements:** Hot/Cold streaks lasting a few games; injuries sidelining a player 1–3 games.
+- **Injuries always have a fill-in (v1.1, owner):** a hurt starter swaps with a healthy bench player (preferring one at his position); if none, a free minor-league call-up at that position plays until he heals. Same for a hurt starting pitcher.
 - **Player growth:** players earn XP from big moments and level up; each level-up offers a choice of a stat boost or upgrading one of that player's cards (*Moonshot → Moonshot+*).
 - Each player has a hidden injury risk and streakiness rating, and a **short backstory that hints at both**, e.g. *Brandon Brawnfield: "Swings so hard he's pulled three obliques."*; *Sammy Slapper: "Hasn't missed a game since Little League."*; *Gus Gasser: "Throws 103. His elbow has opinions about it."*
 

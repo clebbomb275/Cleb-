@@ -2,7 +2,7 @@ import type { BoxLine } from '../engine/game';
 import type { Mods, PlayerDef } from '../engine/types';
 import type { Rng } from '../engine/rng';
 
-export const XP_PER_LEVEL = 6;
+export const XP_PER_LEVEL = 4;
 export function xpFrom(line: BoxLine, pitcher: boolean, mult = 1): number {
   const raw = pitcher ? line.outs / 3 + line.k * .5 - line.ra * .3 : line.h + line.xbh + line.hr * 2 + line.rbi + line.bb * .5 + line.sb;
   return Math.max(0, raw) * mult;

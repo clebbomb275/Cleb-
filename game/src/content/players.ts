@@ -64,12 +64,27 @@ const list: PlayerDef[] = [
   P('cole_coldwater', 'Cole Coldwater', 'RP', [8, 7, 3], [.6, .3, .1], 22, 2, .2, .2, 'Ninth inning, one-run lead, and he is eating sunflower seeds. Relax.', ['shutdown']),
   P('lou_loogy', 'Lou Loogy', 'RP', [6, 6, 2], [.4, .5, .1], 9, 0, .1, .2, 'Faces exactly one batter a night. Gets him out. Goes home.', ['backdoor']),
   P('hank_heatley', 'Hank Heatley', 'RP', [8, 3, 3], [.8, .15, .05], 12, 1, .35, .5, 'All gas, no brakes, occasional fender bender.', ['gas']),
-  P('marty_mopwell', 'Marty Mopwell', 'RP', [4, 6, 8], [.5, .2, .3], 6, 0, .05, .1, 'Pitches the sixth through ninth of blowouts. Loves it. Asks for more.', ['contact_pitch']),
+  P('marty_mopwell', 'Marty Mopwell', 'RP', [4, 6, 8], [.5, .2, .3], 6, 0, .05, .1, 'Mops up every blowout. Loves it. Asks for more.', ['contact_pitch']),
   P('jerry_junkins', 'Jerry Junkins', 'SP', [4, 7, 7], [.25, .35, .4], 9, 0, .1, .3, 'Throws nothing over 80. Wins anyway. Hitters hate it.', ['circle_change', 'curve']),
   P('tim_tallsworth', 'Tim Tallsworth', 'SP', [7, 5, 7], [.55, .3, .15], 16, 1, .2, .3, 'Six-foot-ten. The ball arrives before his windup finishes.', ['climb']),
   P('doc_dirtball', 'Doc Dirtball', 'RP', [6, 5, 4], [.5, .3, .2], 10, 1, .2, .4, 'Swears the ball just sinks on its own. The umpires have questions.', ['sinker']),
 ];
 
-export const PLAYERS: Record<string, PlayerDef> = Object.fromEntries(list.map(p => [p.id, p]));
+/** Minor-league call-ups: free, replacement-level, one per position. They fill in only while a regular is hurt. */
+const CU = (id: string, name: string, pos: Pos, s: [number, number, number, number, number], story: string): PlayerDef => ({ ...H(id, name, pos, s, 0, 0, 0, 0, story, []), callup: true });
+export const CALLUPS: Record<string, PlayerDef> = Object.fromEntries([
+  CU('cu_c', 'Bucky Backstop', 'C', [3, 3, 2, 3, 5], 'Triple-A catcher. Knows every bus driver in the league by name.'),
+  CU('cu_1b', 'Moose Minors', '1B', [3, 5, 2, 3, 4], 'Hits bombs in Toledo. Still adjusting to the big-league fastball.'),
+  CU('cu_2b', 'Pip Pivot', '2B', [4, 2, 4, 3, 5], 'Turns two in his sleep. Hits like he is still asleep.'),
+  CU('cu_3b', 'Hot Corner Hal', '3B', [3, 4, 3, 3, 4], 'Got the call at a gas station. Drove straight here.'),
+  CU('cu_ss', 'Scooter Shortstop', 'SS', [4, 2, 5, 3, 5], 'Fast, smooth, nineteen. Asks a lot of questions.'),
+  CU('cu_lf', 'Lefty Leftfield', 'LF', [3, 4, 3, 3, 3], 'Career minor leaguer. Thrilled to be anywhere.'),
+  CU('cu_cf', 'Dash Depth', 'CF', [3, 2, 5, 3, 4], 'Covers ground. Covering the strike zone is a work in progress.'),
+  CU('cu_rf', 'Rocky Rookie', 'RF', [3, 4, 3, 3, 4], 'First week as a pro. Has not stopped smiling.'),
+  CU('cu_dh', 'Dutch Depth', 'DH', [4, 4, 2, 3, 2], 'Professional hitter. Professional is generous.'),
+].map(p => [p.id, p]));
+CALLUPS.cu_sp = { id: 'cu_sp', name: 'Spot Starter Stu', pos: 'SP', pitches: { stuff: 3, control: 4, stamina: 6 }, mix: { fastball: .5, breaking: .3, offspeed: .2 }, salary: 0, rarity: 0, injuryRisk: 0, streaky: 0, backstory: 'Eats innings. Some of them are even good innings.', cards: [], callup: true };
+export const callupFor = (pos: Pos): string => (pos === 'SP' || pos === 'RP') ? 'cu_sp' : 'cu_' + pos.toLowerCase();
+export const PLAYERS: Record<string, PlayerDef> = { ...Object.fromEntries(list.map(p => [p.id, p])), ...CALLUPS };
 export const STARTERS_ONLY = new Set(list.slice(0, 15).map(p => p.id));
 export const FREE_AGENT_POOL = list.slice(15).map(p => p.id);

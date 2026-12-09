@@ -1,3 +1,5 @@
+import { INNINGS } from './types';
+export { INNINGS };
 import { Rng } from './rng';
 import { HITS, OUTCOMES, type Mods, type Odds, type Outcome, type PlayerDef, type Pitch, type Style } from './types';
 import { oddsFor, blend, normalize } from './odds';
@@ -198,7 +200,7 @@ export function playCard(g: GameState, cardId: string, auto = false): PlayLog | 
   // fatigue
   const pd = P(g, pitcher), isStarter = pitcher === fs.starter;
   const fm = ub ? 1 : isStarter ? g.mods.user.starterFatigue ?? 1 : g.mods.user.relieverFatigue ?? 1;
-  fs.fatigue[pitcher] = Math.min(1.5, (fs.fatigue[pitcher] ?? 0) + Math.max(0, (1 + (pc.stamina ?? 0)) / (pd.pitches!.stamina * 4.5) * fm));
+  fs.fatigue[pitcher] = Math.min(1.5, (fs.fatigue[pitcher] ?? 0) + Math.max(0, (1 + (pc.stamina ?? 0)) / (pd.pitches!.stamina * 3.2) * fm));
   // box score
   const bb = box(g, batter), pb = box(g, pitcher);
   const o = outcome ?? (res.note === 'BUNT_HIT' ? '1B' : 'GB');
@@ -218,7 +220,7 @@ export function playCard(g: GameState, cardId: string, auto = false): PlayLog | 
   g.log.push(log);
   save(g, r);
 
-  if (g.half === 'bottom' && g.inning >= 9 && g.score.home > g.score.away) return finish(g, 'home'), log;
+  if (g.half === 'bottom' && g.inning >= INNINGS && g.score.home > g.score.away) return finish(g, 'home'), log;
   if (g.outs >= 3) endHalf(g); else prepareAtBat(g);
   return log;
 }
@@ -227,14 +229,14 @@ function finish(g: GameState, w: 'home' | 'away') { g.over = true; g.winner = w;
 
 function endHalf(g: GameState) {
   if (g.half === 'top') {
-    if (g.inning >= 9 && g.score.home > g.score.away) return finish(g, 'home');
+    if (g.inning >= INNINGS && g.score.home > g.score.away) return finish(g, 'home');
     g.half = 'bottom';
   } else {
-    if (g.inning >= 9 && g.score.home !== g.score.away) return finish(g, g.score.home > g.score.away ? 'home' : 'away');
+    if (g.inning >= INNINGS && g.score.home !== g.score.away) return finish(g, g.score.home > g.score.away ? 'home' : 'away');
     g.half = 'top'; g.inning++;
   }
   g.outs = 0; g.bases = [null, null, null];
-  if (g.inning >= 10) { const bs = g[battingKey(g)]; g.bases[1] = bs.lineup[(bs.order + 8) % 9]; } // extra-innings runner on 2nd
+  if (g.inning > INNINGS) { const bs = g[battingKey(g)]; g.bases[1] = bs.lineup[(bs.order + 8) % 9]; } // extra-innings runner on 2nd
   startHalf(g);
 }
 
@@ -251,13 +253,13 @@ export function pinchHit(g: GameState, benchId: string): boolean {
   if (g.over || !userBatting(g) || !s.bench.includes(benchId)) return false;
   const i = s.order % 9, old = s.lineup[i];
   s.bench.splice(s.bench.indexOf(benchId), 1); s.removed.push(old); s.lineup[i] = benchId;
-  const r = R(g); g.read = makeRead(g.ai!.pitch!, P(g, currentMatchup(g).pitcher).mix!, readSkill(g, P(g, benchId).bats!.eye), r); save(g, r);
+  const r = R(g); g.read = makeRead(g.ai!.pitch!, P(g, currentMatchup(g).pitcher).mix ?? { fastball: .6, breaking: .25, offspeed: .15 }, readSkill(g, P(g, benchId).bats!.eye), r); save(g, r);
   return true;
 }
 
 /** Bases empty, before the 7th, and either a 3+ run margin or at least one out: safe to auto-play the basic card. */
 export function isLowStakes(g: GameState): boolean {
-  return g.bases.every(b => !b) && g.inning < 7 && (Math.abs(g.score.home - g.score.away) >= 3 || g.outs >= 1);
+  return g.bases.every(b => !b) && g.inning < INNINGS - 1 && (Math.abs(g.score.home - g.score.away) >= 3 || g.outs >= 1);
 }
 export function autoPlay(g: GameState): PlayLog | null { return playCard(g, userBatting(g) ? 'swing' : 'fastball', true); }
 
