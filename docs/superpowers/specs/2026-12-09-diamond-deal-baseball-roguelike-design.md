@@ -1,6 +1,6 @@
 # Diamond Deal: Baseball Roguelike Deckbuilder — Design
 
-Status: draft for approval · 2026-12-09
+Status: awaiting owner approval · 2026-12-09
 
 ## 1. Intent
 
@@ -54,7 +54,8 @@ Owner picked **#3**: the game is mostly menus and cards plus one animated field,
 - **Regular season: 5 games.** Win 3 to make the playoffs; missing them ends the run.
 - **Skipping:** after clinching (3 wins), each remaining regular-season game may be played for rewards or skipped in exchange for an extra draft pick or a payroll-cap/reward boost. (Skip only allowed after clinching: proposed and not objected to.)
 - **Playoffs:** Division Series best-of-3, League Championship Series best-of-3, World Series best-of-5. Lose a series and the run ends. Max 16 games; typical run ~1–1.5 h.
-- **Between games:** the **Front Office**: sign free agents, make trades, cut players, buy power-ups, all under a **payroll cap**. Money comes from wins and big moments. Occasional trade offers appear.
+- **Between games:** the **Front Office**: sign free agents, make trades, cut players, buy power-ups and **coaching** (remove a weak generic card from the deck, teach a player a new card, or improve scouting reads). Occasional trade offers appear.
+- **Two money pools:** player salaries count against the **payroll cap**; **cash** earned from wins and big moments buys power-ups, coaching and trade sweeteners. Skip rewards may raise either.
 - Opponents get tougher through the run and have personalities (power club, speed club, dominant ace, …).
 
 ### 5.2 Roster
@@ -65,12 +66,14 @@ Owner picked **#3**: the game is mostly menus and cards plus one animated field,
 ### 5.3 Cards
 - **Players bring their own signature cards** into one shared deck; cutting a player removes them. E.g. a slugger brings *Moonshot*, a speedster *Steal Second*, a crafty lefty *Backdoor Slider*.
 - A card is strongest when played by its owner; some cards are generic.
-- Each half-inning you hold a small hand. Offense cards: swings and tactics. Defense cards: pitches and defensive calls.
+- **Basic moves are always available and cost no card:** a plain *Swing* when batting, a plain *Fastball* when pitching. Cards are stronger or riskier options on top of those, so you are never stuck.
+- **Hand:** you hold ~4 cards, refilled at the start of each half-inning. The shared deck holds both offense cards (swings, tactics) and defense cards (pitches, defensive calls); only cards that fit the current half can be played. (Hand size and draw details: builder tunes.)
 - **Power-ups:** team-wide passive effects not tied to a player that last all run (e.g. *Juiced Baseballs*, *Analytics Dept.*, *Rally Monkey*, *Ironclad Bullpen*). Offered in the draft and sold in the Front Office.
 
 ### 5.4 The at-bat (hybrid engine)
-- One decision per at-bat; ~3–5 at-bats per half-inning; ~70 decisions per game; target ~6 minutes per game.
-- **Offense:** the pitcher's pitch is revealed or hinted ("Heater, up in the zone"). You answer with a swing card. Batter stats, pitcher stats, card, and hint build a visible **odds bar** (K / Out / BB / 1B / 2B / 3B / HR), then it rolls.
+- Always 9 full innings. One decision per at-bat; low-stakes at-bats auto-resolve, so a game is ~45–60 decisions in ~5–8 minutes.
+- **Scouting report.** Every pitcher has a known pitch mix (e.g. "Fastball 50% · Slider 30% · Changeup 20%") and every batter a known approach mix. Before each at-bat the scouting report shows one of: an **exact read** ("Heater, up in the zone"), a **vague read** ("something hard"), or **no read** (just the pitch mix). Better reads come from player stats (e.g. a hitter's Eye), power-ups (*Analytics Dept.*), and coaching. **Reads never lie.** When the read is vague or missing, the odds bar shows the honest blended odds across the possible pitches.
+- **Offense:** you see the scouting report on the pitch. You answer with a swing card. Batter stats, pitcher stats, card, and hint build a visible **odds bar** (K / Out / BB / 1B / 2B / 3B / HR), then it rolls.
 - **Defense mirrors it:** the batter shows an approach ("sitting on fastballs", "choking up"); you choose a pitch.
 - **Risk posture on both sides:** safe cards (Contact, Bunt, Take; pitch-to-contact) shrink K and HR and grow singles/walks/productive outs; risky cards (Power Swing, Moonshot; paint the corner, climb the ladder) grow HR/XBH *and* K (on defense: more Ks but more walks and homers allowed). Risky pitches drain stamina faster.
 - Real baseball outcomes: double plays with a runner on 1st, sacrifice flies with a runner on 3rd and <2 outs, proper runner advancement, RBIs. A multi-run homer gets a special moment.
@@ -80,6 +83,7 @@ Owner picked **#3**: the game is mostly menus and cards plus one animated field,
 ### 5.5 Players, stats, luck
 - Hitters: **Contact, Power, Speed, Eye, Glove.** Pitchers: **Stuff, Control, Stamina.** Speed drives steals and extra bases; Glove turns some hits into outs on defense.
 - **Luck elements:** Hot/Cold streaks lasting a few games; injuries sidelining a player 1–3 games.
+- **Player growth:** players earn XP from big moments and level up; each level-up offers a choice of a stat boost or upgrading one of that player's cards (*Moonshot → Moonshot+*).
 - Each player has a hidden injury risk and streakiness rating, and a **short backstory that hints at both**, e.g. *Brandon Brawnfield: "Swings so hard he's pulled three obliques."*; *Sammy Slapper: "Hasn't missed a game since Little League."*; *Gus Gasser: "Throws 103. His elbow has opinions about it."*
 
 ### 5.6 Tone and look
@@ -103,12 +107,12 @@ Owner picked **#3**: the game is mostly menus and cards plus one animated field,
 - **Stack:** TypeScript + Vite; plain DOM/CSS for screens; one `<canvas>` for the field, rendered at integer scale with `image-rendering: pixelated`; `vite-plugin-pwa` for install/offline; Vitest for engine tests. No UI framework needed, though a light one (Preact) is acceptable if screens get complex.
 - **Code layout:** `game/engine/` (pure, deterministic given a seeded RNG: at-bat odds, base-running, game state, AI), `game/content/` (players, cards, power-ups, teams, opponents as data), `game/run/` (run, draft, front office, save), `game/ui/` (screens), `game/art/` (pixel sprite grids and renderer). The engine never touches the DOM.
 - **Seeded RNG** per run so runs are reproducible for debugging and balance testing.
-- **Balance harness:** an automated simulator that plays thousands of games with simple AI policies to check that safe vs risky choices have different variance with comparable expectation, that the balanced starter team wins ~50% vs early opponents, and that games average ~70 decisions.
+- **Balance harness:** an automated simulator that plays thousands of games with simple AI policies to check that safe vs risky choices have different variance with comparable expectation, that the balanced starter team wins ~50% vs early opponents, and that games average ~45–60 decisions.
 - **Opponent AI** chooses pitches/approaches by simple weighted rules from game situation and its personality; its hint is shown to the player (accuracy improved by power-ups like *Analytics Dept.*).
 - **Save:** localStorage, versioned schema, saved after every game and every half-inning.
 - **Content size for v1:** ~40 players across positions/rarities, ~40 cards (signature + generic), ~15 power-ups, 5 archetype teams + balanced team, ~10 opponent clubs. Numbers are a starting point.
 - **Repo location:** new `game/` folder in this repo; the old `diamond-deal/` prototype stays untouched until v1 replaces it.
-- **Hosting:** GitHub Pages or itch.io; also published as a Claude artifact for quick sharing (single-file build output).
+- **Hosting:** GitHub Pages or itch.io. The installable, offline PWA is the real target; a Claude-artifact copy is a quick share link with saving where the browser allows it (storage wrapped in try/catch).
 
 ## 7. Left to the builder
 
